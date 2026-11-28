@@ -7,7 +7,7 @@ A blackjack game
 */
 
 use macroquad::prelude::*;
-use shoo::Card;
+use shoo::{Card, Suit};
 
 /// Implements a packaging of draw calls
 pub trait Draw {
@@ -25,7 +25,7 @@ pub trait Draw {
     /// Color the call
     fn color(&mut self, color: Color);
 
-    /// Scale the call
+    /// Scale the call. **Must not affect the center**.
     fn scale(&mut self, factor: f32);
 
     /// Translate the call
@@ -61,39 +61,79 @@ impl Draw for Box<dyn Draw> {
     }
 }
 
-impl<T: Draw> Draw for Vec<T> {
+struct DrawVec {
+    vec: Vec<Box<dyn Draw>>,
+    /// Offset relative to the last inserted element
+    offsets: Vec<Vec2>,
+    init: Vec2,
+}
+
+impl DrawVec {
+    fn new() -> Self {
+        Self {
+            vec: Vec::new(),
+            offsets: Vec::new(),
+            init: Vec2::ZERO,
+        }
+    }
+
+    fn push<T: Draw + 'static>(&mut self, item: T) {
+        if self.vec.is_empty() {
+            self.offsets.push(Vec2::ZERO);
+            self.init = item.center();
+        } else {
+            let new_center = item.center();
+            let offset = new_center - self.init;
+            self.offsets.push(offset);
+        }
+
+        self.vec.push(Box::new(item));
+    }
+}
+
+impl Draw for DrawVec {
     fn center(&self) -> Vec2 {
-        // Take the arithmetic center
-        let sum = self.iter().fold(Vec2::ZERO, |acc, x| acc + x.center());
-        sum / self.len() as f32
+        // TODO(matth2k): calculate a bounding box
+        self.init
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
-        for x in self.iter_mut() {
+        for x in self.vec.iter_mut() {
             x.rotate(point, angle);
+        }
+
+        self.init = rotate_point(self.init, point, angle);
+
+        for offset in self.offsets.iter_mut() {
+            *offset = rotate_point(*offset, Vec2::ZERO, angle);
         }
     }
 
     fn color(&mut self, color: Color) {
-        for x in self.iter_mut() {
+        for x in self.vec.iter_mut() {
             x.color(color);
         }
     }
 
     fn scale(&mut self, factor: f32) {
-        for x in self.iter_mut() {
+        for (x, offset) in self.vec.iter_mut().zip(self.offsets.iter_mut()) {
+            let old_offset = *offset;
             x.scale(factor);
+
+            *offset *= factor;
+            x.translate(*offset - old_offset);
         }
     }
 
     fn translate(&mut self, dx: Vec2) {
-        for x in self.iter_mut() {
+        for x in self.vec.iter_mut() {
             x.translate(dx);
         }
+        self.init += dx;
     }
 
     fn draw(&self) {
-        for x in self {
+        for x in &self.vec {
             x.draw();
         }
     }
@@ -436,13 +476,6 @@ impl Text {
 impl Draw for Text {
     fn center(&self) -> Vec2 {
         self.pos
-            - get_text_center(
-                &self.text,
-                None,
-                self.font_size,
-                self.font_scale,
-                self.rotation,
-            )
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
@@ -463,11 +496,17 @@ impl Draw for Text {
     }
 
     fn draw(&self) {
-        let center = self.center();
+        let center = get_text_center(
+            &self.text,
+            None,
+            self.font_size,
+            self.font_scale,
+            self.rotation,
+        );
         draw_text_ex(
             &self.text,
-            center.x,
-            center.y,
+            self.pos.x - center.x,
+            self.pos.y - center.y,
             TextParams {
                 font: None,
                 font_size: self.font_size,
@@ -485,17 +524,17 @@ impl Redrawable for Card {
         let w = 2.5 * scale;
         let h = 3.5 * scale;
         let r = 0.125 * scale;
-        let mut res: Vec<Box<dyn Draw>> = Vec::new();
+        let mut res = DrawVec::new();
 
-        res.push(Box::new(BorderedRoundedRectangle::new(
+        res.push(BorderedRoundedRectangle::new(
             pos.x, pos.y, w, h, r, 0.0, WHITE,
-        )));
+        ));
 
         let rank = self.rank().to_string();
         let suit = self.suit().to_string();
         let font_color = match self.suit() {
-            shoo::Suit::Heart | shoo::Suit::Diamond => RED,
-            _ => BLACK,
+            Suit::Heart | Suit::Diamond => RED,
+            Suit::Spade | Suit::Club => BLACK,
         };
 
         let font_size = 32;
@@ -503,8 +542,8 @@ impl Redrawable for Card {
         let text_pos = vec2(-w / 2.5, -h / 3.0);
         let text = Text::new(rank, pos + text_pos, 0.0, font_size, font_scale, font_color);
         let text2 = text.new_like(suit, vec2(0.0, 1.1 * font_size as f32 * font_scale));
-        res.push(Box::new(text));
-        res.push(Box::new(text2));
+        res.push(text);
+        res.push(text2);
 
         let mut f = Box::new(res);
         f.rotate_about_center(rotation);

@@ -17,8 +17,9 @@ impl Object {
     fn draw(&self) {
         let mut render = self.card.render(vec2(0.0, 0.0), 1.0, 0.0);
         render.translate(self.pos);
-        render.rotate_about_center(self.rotation);
         render.scale(self.scale);
+        render.rotate_about_center(self.rotation);
+
         render.draw();
         // self.card.render(self.pos, self.scale, self.rotation).draw();
     }
