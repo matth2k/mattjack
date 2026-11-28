@@ -80,7 +80,7 @@ async fn main() {
     let mut x = screen_width() / 2.5;
     let mut y = screen_height() / 1.5;
     let mut skip = 0;
-    let scale = 40.0;
+    let mut scale = 40.0;
     let mut rotation = 0.0;
     let mut xrotation = 0.0;
 
@@ -130,6 +130,14 @@ async fn main() {
 
         if is_key_down(KeyCode::D) {
             x += 2.0;
+        }
+
+        if is_key_down(KeyCode::V) {
+            scale *= 0.99;
+        }
+
+        if is_key_down(KeyCode::B) {
+            scale *= 1.01;
         }
 
         if is_key_pressed(KeyCode::X) {

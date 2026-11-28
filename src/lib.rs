@@ -162,6 +162,7 @@ struct Rectangle {
 }
 
 impl Rectangle {
+    /// Create a new rectangle where x, y marks the center
     fn new(x: f32, y: f32, width: f32, height: f32, rotation: f32, color: Color) -> Self {
         let center = vec2(x, y);
 
@@ -235,6 +236,7 @@ struct RoundedRectangle {
 }
 
 impl RoundedRectangle {
+    /// Create a new rounded rectangle where x, y marks the center
     fn new(
         x: f32,
         y: f32,
@@ -277,6 +279,7 @@ impl RoundedRectangle {
         s
     }
 
+    /// Creates a differently sized rectangle offset of `self`
     fn new_like(&self, dx: Vec2, w: f32, h: f32, r: f32, color: Color) -> Self {
         Self::new(
             self.center.x + dx.x,
@@ -362,6 +365,7 @@ struct BorderedRoundedRectangle {
 }
 
 impl BorderedRoundedRectangle {
+    /// Create a new rounded rectangle with a border where x, y marks the center
     fn new(
         x: f32,
         y: f32,
@@ -441,6 +445,7 @@ struct Text {
 }
 
 impl Text {
+    /// Create a new text centered at `pos`
     fn new(
         text: String,
         pos: Vec2,
@@ -523,6 +528,7 @@ impl Redrawable for Card {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let w = 2.5 * scale;
         let h = 3.5 * scale;
+        let m = 0.1 * scale;
         let r = 0.125 * scale;
         let mut res = DrawVec::new();
 
@@ -539,7 +545,8 @@ impl Redrawable for Card {
 
         let font_size = 32;
         let font_scale = 0.02 * scale;
-        let text_pos = vec2(-w / 2.5, -h / 3.0);
+        let font_len = font_size as f32 * font_scale / 2.0;
+        let text_pos = pos - vec2(w / 2.0, h / 2.0) + vec2(m, m) + vec2(font_len, font_len);
         let text = Text::new(rank, pos + text_pos, 0.0, font_size, font_scale, font_color);
         let text2 = text.new_like(suit, vec2(0.0, 1.1 * font_size as f32 * font_scale));
         res.push(text);
