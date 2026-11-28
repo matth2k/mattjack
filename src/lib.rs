@@ -9,7 +9,7 @@ A blackjack game
 use macroquad::prelude::*;
 use shoo::Card;
 
-/// A trait for drawing onto the macroquad screen
+/// A trait for 2D drawing onto the macroquad screen
 pub trait Drawable {
     /// Draws the object to the screen
     fn draw(&self, pos: (f32, f32), scale: f32, rotation: f32);
@@ -64,34 +64,71 @@ impl Rectangle {
     }
 }
 
-/// Draw filled rounded rextangle around a center point (x, y)
-fn draw_rounded_rec(x: f32, y: f32, w: f32, h: f32, r: f32, rotation: f32, color: Color) {
-    let r = r.min(w / 2.0).min(h / 2.0);
+/// A rectangle with rounded corners
+struct RoundedRectangle {
+    center: Vec2,
+    rects: Vec<Rectangle>,
+    corners: [Vec2; 4],
+    radius: f32,
+}
 
-    let dx = w / 2.0 - r;
-    let dy = h / 2.0 - r;
-    let origin = vec2(x, y);
+impl RoundedRectangle {
+    fn new(x: f32, y: f32, width: f32, height: f32, radius: f32, rotation: f32) -> Self {
+        let radius = radius.min(width / 2.0).min(height / 2.0);
 
-    let corners = [
-        vec2(x - dx, y - dy),
-        vec2(x + dx, y - dy),
-        vec2(x - dx, y + dy),
-        vec2(x + dx, y + dy),
-    ];
+        let dx = width / 2.0 - radius;
+        let dy = height / 2.0 - radius;
+        let center = vec2(x, y);
 
-    // Rotate the corners around the origin
-    let corners = corners.map(|corner| rotate_point(corner, origin, rotation));
+        let corners = [
+            vec2(x - dx, y - dy),
+            vec2(x + dx, y - dy),
+            vec2(x - dx, y + dy),
+            vec2(x + dx, y + dy),
+        ];
 
-    Rectangle::new(x, y, w - 2.0 * r, h, rotation).draw(color);
-    Rectangle::new(x + dx, y, 2.0 * r, h - 2.0 * r, 0.0)
-        .rotate(origin, rotation)
-        .draw(color);
-    Rectangle::new(x - dx, y, 2.0 * r, h - 2.0 * r, 0.0)
-        .rotate(origin, rotation)
-        .draw(color);
+        let rects = vec![
+            Rectangle::new(x, y, width - 2.0 * radius, height, 0.0),
+            Rectangle::new(x + dx, y, 2.0 * radius, height - 2.0 * radius, 0.0),
+            Rectangle::new(x - dx, y, 2.0 * radius, height - 2.0 * radius, 0.0),
+        ];
 
-    for corner in corners {
-        draw_circle(corner.x, corner.y, r, color);
+        let s = Self {
+            center,
+            rects,
+            corners,
+            radius,
+        };
+        s.rotate(center, rotation)
+    }
+
+    /// Rotate the rectangle about another point
+    fn rotate(self, about: Vec2, angle: f32) -> Self {
+        let rects = self
+            .rects
+            .into_iter()
+            .map(|r| r.rotate(about, angle))
+            .collect();
+        let corners = self
+            .corners
+            .map(|corner| rotate_point(corner, about, angle));
+
+        Self {
+            center: rotate_point(self.center, about, angle),
+            rects,
+            corners,
+            ..self
+        }
+    }
+
+    /// Draw the rectangle as is with a color
+    fn draw(self, color: Color) {
+        for rect in self.rects {
+            rect.draw(color);
+        }
+        for corner in self.corners {
+            draw_circle(corner.x, corner.y, self.radius, color);
+        }
     }
 }
 
@@ -106,16 +143,16 @@ fn draw_bordered_rounded_rec(
     border_color: Color,
     border_width: f32,
 ) {
-    draw_rounded_rec(
+    RoundedRectangle::new(
         x,
         y,
         w + 2.0 * border_width,
         h + 2.0 * border_width,
         r + border_width,
         rotation,
-        border_color,
-    );
-    draw_rounded_rec(x, y, w, h, r, rotation, color);
+    )
+    .draw(border_color);
+    RoundedRectangle::new(x, y, w, h, r, rotation).draw(color);
 }
 
 impl Drawable for Card {
