@@ -333,7 +333,7 @@ dependencies = [
 [[package]]
 name = "shoo"
 version = "0.8.0"
-source = "git+https://github.com/matth2k/shoo?branch=pausable#a2980979345cf1b1e8e24978e7366d791accd82c"
+source = "git+https://github.com/matth2k/shoo?branch=pausable#fbc4c204d8af504facfd7c5fbeb9da616160bd03"
 dependencies = [
  "rand",
  "rand_distr",

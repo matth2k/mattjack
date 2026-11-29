@@ -104,7 +104,11 @@ impl Strategy for Player {
         self.dealer = None;
         self.choice = None;
         self.outcome = None;
-        res
+        if hand.blackjack() {
+            Some(Decision::Stand)
+        } else {
+            res
+        }
     }
 
     fn process(&mut self, hands: &[Hand], dealer: &Hand, outcomes: &[Outcome]) {
@@ -127,7 +131,7 @@ impl Player {
         if let Some(hand) = &self.hand
             && hand.blackjack()
         {
-            self.outcome = Some(Outcome::Blackjack);
+            self.choice = Some(Decision::Stand);
         }
     }
 }
@@ -170,9 +174,19 @@ async fn main() {
 
         sim.get_strategy(0).render(vec2(x, y), 37.0, 0.0).draw();
 
-        if sim.get_strategy(0).outcome.is_none() {
+        let amt = sim.get_bankroll(0).units();
+        Text::new(
+            format!("Bankroll: {}", amt),
+            vec2(100.0, 100.0),
+            0.0,
+            30,
+            37.0 * 0.02,
+            BLACK,
+        )
+        .draw();
+
+        if sim.hand_in_progress() {
             sim.continue_hand();
-            sim.get_strategy_mut(0).stand_blackjack();
         }
 
         next_frame().await
