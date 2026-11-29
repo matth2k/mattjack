@@ -7,7 +7,7 @@ A blackjack game
 */
 
 use macroquad::prelude::*;
-use shoo::{Card, Suit};
+use shoo::{Card, Hand, Suit};
 
 /// Implements a packaging of draw calls
 pub trait Draw {
@@ -61,7 +61,8 @@ impl Draw for Box<dyn Draw> {
     }
 }
 
-struct DrawVec {
+/// A group of objects anchored to the center of the first object inserted.
+pub struct DrawVec {
     vec: Vec<Box<dyn Draw>>,
     /// Offset relative to the last inserted element
     offsets: Vec<Vec2>,
@@ -69,7 +70,8 @@ struct DrawVec {
 }
 
 impl DrawVec {
-    fn new() -> Self {
+    /// Create a new DrawVec
+    pub fn new() -> Self {
         Self {
             vec: Vec::new(),
             offsets: Vec::new(),
@@ -77,7 +79,8 @@ impl DrawVec {
         }
     }
 
-    fn push<T: Draw + 'static>(&mut self, item: T) {
+    /// Push a new item into the DrawVec
+    pub fn push<T: Draw + 'static>(&mut self, item: T) {
         if self.vec.is_empty() {
             self.offsets.push(Vec2::ZERO);
             self.init = item.center();
@@ -435,7 +438,7 @@ impl Draw for BorderedRoundedRectangle {
 
 /// A text draw call
 #[derive(Clone)]
-struct Text {
+pub struct Text {
     text: String,
     pos: Vec2,
     rotation: f32,
@@ -446,7 +449,7 @@ struct Text {
 
 impl Text {
     /// Create a new text centered at `pos`
-    fn new(
+    pub fn new(
         text: String,
         pos: Vec2,
         rotation: f32,
@@ -547,13 +550,25 @@ impl Redrawable for Card {
         let font_scale = 0.02 * scale;
         let font_len = font_size as f32 * font_scale / 2.0;
         let text_pos = pos - vec2(w / 2.0, h / 2.0) + vec2(m, m) + vec2(font_len, font_len);
-        let text = Text::new(rank, pos + text_pos, 0.0, font_size, font_scale, font_color);
+        let text = Text::new(rank, text_pos, 0.0, font_size, font_scale, font_color);
         let text2 = text.new_like(suit, vec2(0.0, 1.1 * font_size as f32 * font_scale));
         res.push(text);
         res.push(text2);
 
-        let mut f = Box::new(res);
-        f.rotate_about_center(rotation);
-        f
+        res.rotate_about_center(rotation);
+        Box::new(res)
+    }
+}
+
+impl Redrawable for Hand {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        let mut res = DrawVec::new();
+        let increment = vec2(1.0, -1.0) * scale;
+        for (i, card) in self.into_iter().enumerate() {
+            res.push(card.render(pos + increment * i as f32, scale, 0.0));
+        }
+
+        res.rotate_about_center(rotation);
+        Box::new(res)
     }
 }

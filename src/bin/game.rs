@@ -1,182 +1,180 @@
-use game::{Draw, Redrawable};
+use game::{Draw, DrawVec, Redrawable, Text};
 use macroquad::prelude::*;
-use shoo::{Bet, Card, Hand, Shoe, strategy::Decision, strategy::Strategy};
+use shoo::{
+    Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
+};
 
-fn ace_of_spades() -> Card {
-    Card::new(shoo::Suit::Spade, shoo::Rank::Ace)
+struct Player {
+    /// Current hand we are playing
+    hand: Option<Hand>,
+    /// The dealers upcard if it's not flipped yet
+    upcard: Option<Card>,
+    /// The hand once revealed
+    dealer: Option<Hand>,
+    /// The current decision the player staged
+    choice: Option<Decision>,
+    /// The current outcome of the hand
+    outcome: Option<Outcome>,
 }
 
-struct Object {
-    pos: Vec2,
-    scale: f32,
-    rotation: f32,
-    card: Box<dyn Redrawable>,
-}
-
-impl Object {
-    fn draw(&self) {
-        let mut render = self.card.render(vec2(0.0, 0.0), 1.0, 0.0);
-        render.translate(self.pos);
-        render.scale(self.scale);
-        render.rotate_about_center(self.rotation);
-
-        render.draw();
-        // self.card.render(self.pos, self.scale, self.rotation).draw();
-    }
-
-    fn rotate(&mut self, angle: f32) {
-        self.rotation += angle;
-    }
-
-    fn scale(&mut self, factor: f32) {
-        self.scale *= factor;
-    }
-
-    fn translate(&mut self, dx: Vec2) {
-        self.pos += dx;
+impl std::fmt::Display for Player {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "MacroQuadGamer")
     }
 }
 
-struct Game {
-    objects: Vec<Object>,
-    cursor: Vec2,
-}
-
-impl Game {
-    fn draw(&self) {
-        for object in &self.objects {
-            object.draw();
+impl Player {
+    fn new() -> Self {
+        Self {
+            hand: None,
+            upcard: None,
+            dealer: None,
+            choice: None,
+            outcome: None,
         }
     }
+}
 
-    fn insert<T: Redrawable + 'static>(&mut self, pos: Vec2, scale: f32, rotation: f32, card: T) {
-        self.objects.push(Object {
-            pos: pos + self.cursor,
-            scale,
-            rotation,
-            card: Box::new(card),
-        });
+impl Redrawable for Player {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        let mut res = DrawVec::new();
+        let font_size = 30;
+        let font_scale = 0.02 * scale;
+        if let Some(hand) = &self.hand {
+            res.push(hand.render(pos, scale, rotation));
+            if let Some(val) = hand.value() {
+                let text = Text::new(
+                    format!("Value: {}", val),
+                    pos + vec2(8.0, -1.0) * scale,
+                    rotation,
+                    font_size,
+                    font_scale,
+                    BLACK,
+                );
+                res.push(text);
+            }
+        }
+
+        let dealerpos = pos + vec2(6.0, -6.0) * scale;
+        if let Some(upcard) = &self.upcard {
+            res.push(upcard.render(dealerpos, scale, rotation));
+        }
+
+        if let Some(dealer) = &self.dealer {
+            res.push(dealer.render(dealerpos, scale, rotation));
+        }
+
+        if let Some(outcome) = &self.outcome {
+            let color = match &outcome {
+                Outcome::Win => GREEN,
+                Outcome::Lose => RED,
+                Outcome::Push => YELLOW,
+                Outcome::Blackjack => PURPLE,
+                _ => BLACK,
+            };
+
+            let text = Text::new(
+                format!("Outcome: {:?}", outcome),
+                pos + vec2(12.0, -5.0) * scale,
+                rotation,
+                font_size,
+                font_scale,
+                color,
+            );
+            res.push(text);
+        }
+
+        Box::new(res)
+    }
+}
+
+impl Strategy for Player {
+    fn bet(&self) -> Vec<Bet> {
+        vec![Bet::from(5)]
     }
 
-    fn move_cursor(&mut self, dx: f32, dy: f32) {
-        self.cursor.x += dx;
-        self.cursor.y += dy;
+    fn insure(&self) -> Option<Bet> {
+        None
     }
 
-    fn clear(&mut self, cursor: Vec2) {
-        self.objects.clear();
-        self.cursor = cursor;
+    fn decide(&mut self, hand: &Hand, upcard: Card) -> Option<Decision> {
+        let res = self.choice;
+        self.upcard = Some(upcard);
+        self.hand = Some(hand.clone());
+        self.dealer = None;
+        self.choice = None;
+        self.outcome = None;
+        res
+    }
+
+    fn process(&mut self, hands: &[Hand], dealer: &Hand, outcomes: &[Outcome]) {
+        self.dealer = Some(dealer.clone());
+        self.hand = hands.first().cloned();
+        self.choice = None;
+        self.upcard = None;
+        self.outcome = outcomes.first().copied();
+    }
+
+    fn shoe_shuffled(&mut self) {}
+}
+
+impl Player {
+    fn set_decision(&mut self, decision: Decision) {
+        self.choice = Some(decision);
+    }
+
+    fn stand_blackjack(&mut self) {
+        if let Some(hand) = &self.hand
+            && hand.blackjack()
+        {
+            self.outcome = Some(Outcome::Blackjack);
+        }
     }
 }
 
 #[macroquad::main("Game")]
 async fn main() {
+    request_new_screen_size(800.0, 600.0);
     let packaged = load_ttf_font("assets/Code2000-rdLO.ttf")
         .await
         .expect("Failed to load  packaged font");
 
     set_default_font(packaged);
 
-    let mut x = screen_width() / 2.5;
-    let mut y = screen_height() / 1.5;
-    let mut skip = 0;
-    let mut scale = 40.0;
-    let mut rotation = 0.0;
-    let mut xrotation = 0.0;
-
-    let mut shoe = Shoe::new(2);
-    let mut hands = Vec::new();
-    let mut hand = Hand::default();
+    let x = screen_width() / 4.0;
+    let y = screen_height() * 1.1;
+    let player = Player::new();
+    let rules = shoo::strategy::Rules::default();
+    let bankroll = Bet::from(1000);
+    let mut sim = Simulator::new(player, bankroll, rules);
 
     loop {
         clear_background(LIGHTGRAY);
 
-        if is_key_pressed(KeyCode::Space) {
-            hand.insert(shoe.deal().unwrap());
+        if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
+            eprintln!("Starting new hand");
+            sim.get_strategy_mut(0).outcome = None;
+            sim.get_strategy_mut(0).choice = None;
+            sim.start_hand(vec![(0, Bet::from(5))]);
         }
 
-        if hand.is_soft() {
-            xrotation += 0.1;
-        } else if hand.is_pair() {
-            xrotation += 0.3;
-        } else {
-            xrotation = 0.0;
+        if is_key_pressed(KeyCode::A) {
+            sim.get_strategy_mut(0).set_decision(Decision::Hit);
+        }
+        if is_key_pressed(KeyCode::S) {
+            sim.get_strategy_mut(0).set_decision(Decision::Stand);
+        }
+        if is_key_pressed(KeyCode::D) {
+            sim.get_strategy_mut(0).set_decision(Decision::Double);
         }
 
-        if hand.busted() {
-            hands.push(hand.clone());
-            hand = Hand::default();
+        sim.get_strategy(0).render(vec2(x, y), 37.0, 0.0).draw();
+
+        if sim.get_strategy(0).outcome.is_none() {
+            sim.continue_hand();
+            sim.get_strategy_mut(0).stand_blackjack();
         }
 
-        if is_key_down(KeyCode::R) {
-            rotation += 0.05;
-        }
-
-        if is_key_down(KeyCode::E) {
-            rotation -= 0.05;
-        }
-
-        if is_key_down(KeyCode::W) {
-            y -= 2.0;
-        }
-
-        if is_key_down(KeyCode::S) {
-            y += 2.0;
-        }
-
-        if is_key_down(KeyCode::A) {
-            x -= 2.0;
-        }
-
-        if is_key_down(KeyCode::D) {
-            x += 2.0;
-        }
-
-        if is_key_down(KeyCode::V) {
-            scale *= 0.99;
-        }
-
-        if is_key_down(KeyCode::B) {
-            scale *= 1.01;
-        }
-
-        if is_key_pressed(KeyCode::X) {
-            skip = skip + 1;
-        }
-
-        if is_key_pressed(KeyCode::C) {
-            hand = Hand::default();
-            x = screen_width() / 2.5;
-            y = screen_height() / 1.5;
-            skip = 0;
-            shoe = Shoe::new(2);
-        }
-        let mut game = Game {
-            objects: Vec::new(),
-            cursor: vec2(x, y),
-        };
-
-        let total = hands.iter().fold(hand.len(), |acc, hand| acc + hand.len());
-        for (i, card) in hands
-            .clone()
-            .into_iter()
-            .flatten()
-            .chain(hand.clone())
-            .cycle()
-            .skip(skip)
-            .take(total)
-            .enumerate()
-        {
-            let factor = f32::ln(i as f32 + 2.0);
-            game.insert(
-                vec2(20.0 * factor * rotation, 20.0 * factor * rotation),
-                scale * (1.0 - factor * rotation / 100.0),
-                rotation * factor + xrotation,
-                card,
-            );
-            game.move_cursor(24.0, -24.0);
-        }
-        game.draw();
         next_frame().await
     }
 }
