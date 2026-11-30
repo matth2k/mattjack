@@ -126,14 +126,6 @@ impl Player {
     fn set_decision(&mut self, decision: Decision) {
         self.choice = Some(decision);
     }
-
-    fn stand_blackjack(&mut self) {
-        if let Some(hand) = &self.hand
-            && hand.blackjack()
-        {
-            self.choice = Some(Decision::Stand);
-        }
-    }
 }
 
 #[macroquad::main("Game")]
@@ -159,7 +151,7 @@ async fn main() {
             eprintln!("Starting new hand");
             sim.get_strategy_mut(0).outcome = None;
             sim.get_strategy_mut(0).choice = None;
-            sim.start_hand(vec![(0, Bet::from(5))]);
+            sim.deal_hand();
         }
 
         if is_key_pressed(KeyCode::A) {

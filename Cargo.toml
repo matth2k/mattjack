@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 macroquad = "0.4.16"
-shoo = { git = "https://github.com/matth2k/shoo", branch = "pausable" }
+shoo = "0.8.0"
