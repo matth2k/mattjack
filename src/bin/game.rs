@@ -1,4 +1,5 @@
-use game::{Draw, DrawVec, Redrawable, Text};
+use game::graphics::{DrawVec, Text};
+use game::{Draw, Redrawable};
 use macroquad::prelude::*;
 use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
@@ -9,7 +10,7 @@ struct Player {
     hand: Option<Hand>,
     /// The dealers upcard if it's not flipped yet
     upcard: Option<Card>,
-    /// The hand once revealed
+    /// The dealer hand once revealed
     dealer: Option<Hand>,
     /// The current decision the player staged
     choice: Option<Decision>,
@@ -128,19 +129,19 @@ impl Player {
     }
 }
 
-#[macroquad::main("Game")]
+#[macroquad::main("Matt2k Blackjack")]
 async fn main() {
     request_new_screen_size(800.0, 600.0);
+
     let packaged = load_ttf_font("assets/Code2000-rdLO.ttf")
         .await
         .expect("Failed to load  packaged font");
-
     set_default_font(packaged);
 
     let x = screen_width() / 4.0;
     let y = screen_height() * 1.1;
     let player = Player::new();
-    let rules = shoo::strategy::Rules::default();
+    let rules = shoo::strategy::Rules::pennsylvania(2, 0.7, 0, 1);
     let bankroll = Bet::from(1000);
     let mut sim = Simulator::new(player, bankroll, rules);
 
