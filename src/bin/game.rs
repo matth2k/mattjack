@@ -5,6 +5,10 @@ use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
 };
 
+const CONTROLS: &'static str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
+
+/// The drawing state of a player in the game
+/// It is centered upon the player hand
 struct Player {
     /// Current hand we are playing
     hand: Option<Hand>,
@@ -16,6 +20,8 @@ struct Player {
     choice: Option<Decision>,
     /// The current outcome of the hand
     outcome: Option<Outcome>,
+    /// The current bankroll of the player
+    bankroll: usize,
 }
 
 impl std::fmt::Display for Player {
@@ -25,13 +31,14 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    fn new() -> Self {
+    fn new(bankroll: Bet) -> Self {
         Self {
             hand: None,
             upcard: None,
             dealer: None,
             choice: None,
             outcome: None,
+            bankroll: bankroll.units(),
         }
     }
 }
@@ -85,13 +92,31 @@ impl Redrawable for Player {
             res.push(text);
         }
 
+        res.push(Text::new(
+            format!("Bankroll: {}", self.bankroll),
+            pos + vec2(0.0, -5.0) * scale,
+            rotation,
+            font_size,
+            font_scale,
+            BLACK,
+        ));
+
+        res.push(Text::new(
+            format!("{}", CONTROLS),
+            pos + vec2(7.0, 2.5) * scale,
+            rotation,
+            font_size,
+            font_scale,
+            BLACK,
+        ));
+
         Box::new(res)
     }
 }
 
 impl Strategy for Player {
     fn bet(&self) -> Vec<Bet> {
-        vec![Bet::from(5)]
+        vec![Bet::from(10)]
     }
 
     fn insure(&self) -> Option<Bet> {
@@ -139,17 +164,16 @@ async fn main() {
     set_default_font(packaged);
 
     let x = screen_width() / 4.0;
-    let y = screen_height() * 1.1;
-    let player = Player::new();
+    let y = screen_height() * 1.2;
     let rules = shoo::strategy::Rules::pennsylvania(2, 0.7, 0, 1);
     let bankroll = Bet::from(1000);
+    let player = Player::new(bankroll.clone());
     let mut sim = Simulator::new(player, bankroll, rules);
 
     loop {
         clear_background(LIGHTGRAY);
 
         if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
-            eprintln!("Starting new hand");
             sim.get_strategy_mut(0).outcome = None;
             sim.get_strategy_mut(0).choice = None;
             sim.deal_hand();
@@ -167,19 +191,10 @@ async fn main() {
 
         sim.get_strategy(0).render(vec2(x, y), 37.0, 0.0).draw();
 
-        let amt = sim.get_bankroll(0).units();
-        Text::new(
-            format!("Bankroll: {}", amt),
-            vec2(100.0, 100.0),
-            0.0,
-            30,
-            37.0 * 0.02,
-            BLACK,
-        )
-        .draw();
-
         if sim.hand_in_progress() {
             sim.continue_hand();
+        } else {
+            sim.get_strategy_mut(0).bankroll = sim.get_bankroll(0).units();
         }
 
         next_frame().await
