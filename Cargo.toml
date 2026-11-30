@@ -2,6 +2,7 @@
 name = "mattjack"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 
 categories = ["game-development"]
 keywords = [
@@ -18,6 +19,9 @@ include = [
     "README.md",
     "src/**/*.rs",
 ]
+
+readme = "README.md"
+repository = "https://github.com/matth2k/mattjack"
 
 [dependencies]
 macroquad = "0.4.16"
