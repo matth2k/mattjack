@@ -3,6 +3,23 @@ name = "mattjack"
 version = "0.1.0"
 edition = "2024"
 
+categories = ["game-development"]
+keywords = [
+    "game",
+    "graphics",
+]
+description = "A very basic blackjack game built in Macroquad"
+
+include = [
+    "Cargo.toml",
+    "clippy.toml",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "README.md",
+    "assets/Code2000-rdLO.ttf",
+    "src/**/*.rs",
+]
+
 [dependencies]
 macroquad = "0.4.16"
 shoo = "0.8.0"
