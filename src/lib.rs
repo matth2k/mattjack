@@ -69,6 +69,12 @@ pub struct DrawVec {
     init: Vec2,
 }
 
+impl Default for DrawVec {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DrawVec {
     /// Create a new DrawVec
     pub fn new() -> Self {
