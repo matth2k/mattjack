@@ -17,6 +17,7 @@ include = [
     "LICENSE-MIT",
     "LICENSE-APACHE",
     "README.md",
+    "assets/Code2000-rdLO.ttf",
     "src/**/*.rs",
 ]
 
