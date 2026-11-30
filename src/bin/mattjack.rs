@@ -7,6 +7,9 @@ use shoo::{
 
 const CONTROLS: &'static str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
 
+// Use from_bytes trick to package font with the binary.
+const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
+
 /// The drawing state of a player in the game
 /// It is centered upon the player hand
 struct Player {
@@ -158,10 +161,9 @@ impl Player {
 async fn main() {
     request_new_screen_size(800.0, 600.0);
 
-    let packaged = load_ttf_font("assets/Code2000-rdLO.ttf")
-        .await
-        .expect("Failed to load  packaged font");
-    set_default_font(packaged);
+    let font =
+        load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
+    set_default_font(font);
 
     let x = screen_width() / 4.0;
     let y = screen_height() * 1.2;
