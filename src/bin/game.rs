@@ -1,6 +1,6 @@
-use game::graphics::{DrawVec, Text};
-use game::{Draw, Redrawable};
 use macroquad::prelude::*;
+use mattjack::graphics::{DrawVec, Text};
+use mattjack::{Draw, Redrawable};
 use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
 };
