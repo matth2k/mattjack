@@ -1,3 +1,4 @@
+use clap::Parser;
 use macroquad::prelude::*;
 use mattjack::graphics::{DrawVec, Text};
 use mattjack::{Draw, Redrawable};
@@ -5,10 +6,35 @@ use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
 };
 
-const CONTROLS: &'static str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
+const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
 
 // Use from_bytes trick to package font with the binary.
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
+
+/// Matt2k Blackjack
+#[derive(Parser, Debug)]
+#[command(version, long_about = None)]
+struct Args {
+    /// The number of decks to use in the shoe
+    #[arg(short, long, default_value_t = 2)]
+    num_decks: usize,
+
+    /// The deck penetration to use in the shoe (0.0-1.0)
+    #[arg(short, long, default_value_t = 0.7)]
+    penetration: f32,
+
+    /// The initial bankroll to use for the player
+    #[arg(short, long, default_value_t = 1000)]
+    bankroll: usize,
+
+    /// The bet amount for each hand
+    #[arg(short, long, default_value_t = 10)]
+    amount: usize,
+
+    /// The resolution scale of the game
+    #[arg(short, long, default_value_t = 1.0)]
+    scale: f32,
+}
 
 /// The drawing state of a player in the game
 /// It is centered upon the player hand
@@ -25,6 +51,10 @@ struct Player {
     outcome: Option<Outcome>,
     /// The current bankroll of the player
     bankroll: usize,
+    /// The current bet amount for the player
+    amount: Bet,
+    /// The deck was just shuffled
+    shuffled: bool,
 }
 
 impl std::fmt::Display for Player {
@@ -34,7 +64,7 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    fn new(bankroll: Bet) -> Self {
+    fn new(bankroll: Bet, amount: Bet) -> Self {
         Self {
             hand: None,
             upcard: None,
@@ -42,6 +72,8 @@ impl Player {
             choice: None,
             outcome: None,
             bankroll: bankroll.units(),
+            amount,
+            shuffled: false,
         }
     }
 }
@@ -95,6 +127,18 @@ impl Redrawable for Player {
             res.push(text);
         }
 
+        if self.shuffled {
+            let text = Text::new(
+                "Shoe shuffled!".to_string(),
+                pos + vec2(12.0, -8.0) * scale,
+                rotation,
+                font_size,
+                font_scale,
+                BLUE,
+            );
+            res.push(text);
+        }
+
         res.push(Text::new(
             format!("Bankroll: {}", self.bankroll),
             pos + vec2(0.0, -5.0) * scale,
@@ -105,7 +149,7 @@ impl Redrawable for Player {
         ));
 
         res.push(Text::new(
-            format!("{}", CONTROLS),
+            CONTROLS.to_string(),
             pos + vec2(7.0, 2.5) * scale,
             rotation,
             font_size,
@@ -119,7 +163,7 @@ impl Redrawable for Player {
 
 impl Strategy for Player {
     fn bet(&self) -> Vec<Bet> {
-        vec![Bet::from(10)]
+        vec![self.amount.clone()]
     }
 
     fn insure(&self) -> Option<Bet> {
@@ -146,9 +190,12 @@ impl Strategy for Player {
         self.choice = None;
         self.upcard = None;
         self.outcome = outcomes.first().copied();
+        self.shuffled = false;
     }
 
-    fn shoe_shuffled(&mut self) {}
+    fn shoe_shuffled(&mut self) {
+        self.shuffled = true;
+    }
 }
 
 impl Player {
@@ -157,48 +204,53 @@ impl Player {
     }
 }
 
-#[macroquad::main("Matt2k Blackjack")]
-async fn main() {
-    request_new_screen_size(800.0, 600.0);
-
-    let font =
-        load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
-    set_default_font(font);
-
-    let x = screen_width() / 4.0;
-    let y = screen_height() * 1.2;
-    let rules = shoo::strategy::Rules::pennsylvania(2, 0.7, 0, 1);
-    let bankroll = Bet::from(1000);
-    let player = Player::new(bankroll.clone());
+fn main() {
+    let args = Args::parse();
+    let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 0, 1);
+    let bankroll = Bet::from(args.bankroll);
+    let player = Player::new(bankroll.clone(), Bet::from(args.amount));
     let mut sim = Simulator::new(player, bankroll, rules);
 
-    loop {
-        clear_background(LIGHTGRAY);
+    macroquad::Window::new("Matt2k Blackjack", async move {
+        request_new_screen_size(args.scale * 800.0, args.scale * 600.0);
 
-        if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
-            sim.get_strategy_mut(0).outcome = None;
-            sim.get_strategy_mut(0).choice = None;
-            sim.deal_hand();
-        }
+        let font =
+            load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
+        set_default_font(font);
 
-        if is_key_pressed(KeyCode::A) {
-            sim.get_strategy_mut(0).set_decision(Decision::Hit);
-        }
-        if is_key_pressed(KeyCode::S) {
-            sim.get_strategy_mut(0).set_decision(Decision::Stand);
-        }
-        if is_key_pressed(KeyCode::D) {
-            sim.get_strategy_mut(0).set_decision(Decision::Double);
-        }
+        let x = screen_width() / 4.0;
+        let y = screen_height() * 1.2 * args.scale;
 
-        sim.get_strategy(0).render(vec2(x, y), 37.0, 0.0).draw();
+        loop {
+            clear_background(LIGHTGRAY);
 
-        if sim.hand_in_progress() {
-            sim.continue_hand();
-        } else {
-            sim.get_strategy_mut(0).bankroll = sim.get_bankroll(0).units();
+            if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
+                sim.get_strategy_mut(0).outcome = None;
+                sim.get_strategy_mut(0).choice = None;
+                sim.deal_hand();
+            }
+
+            if is_key_pressed(KeyCode::A) {
+                sim.get_strategy_mut(0).set_decision(Decision::Hit);
+            }
+            if is_key_pressed(KeyCode::S) {
+                sim.get_strategy_mut(0).set_decision(Decision::Stand);
+            }
+            if is_key_pressed(KeyCode::D) {
+                sim.get_strategy_mut(0).set_decision(Decision::Double);
+            }
+
+            sim.get_strategy(0)
+                .render(vec2(x, y), args.scale * 37.0, 0.0)
+                .draw();
+
+            if sim.hand_in_progress() {
+                sim.continue_hand();
+            } else {
+                sim.get_strategy_mut(0).bankroll = sim.get_bankroll(0).units();
+            }
+
+            next_frame().await
         }
-
-        next_frame().await
-    }
+    });
 }
