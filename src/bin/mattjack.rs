@@ -245,7 +245,7 @@ impl Strategy for Player {
         let hand = hands.first().unwrap();
         if self.update_hand(hand) {
             let mut dhand = AnimatedHand::default();
-            for card in dealer.into_iter().skip(1) {
+            for card in dealer.into_iter() {
                 dhand.insert(card, vec2(2.0, -2.0), 2, self.anim_duration / 3.0);
             }
             self.dealer = Some(dhand);
