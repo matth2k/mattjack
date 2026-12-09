@@ -44,6 +44,10 @@ struct Args {
     /// The number of times a card is spun
     #[arg(short, long, default_value_t = 2)]
     rotations: usize,
+
+    /// Draw the fps count
+    #[arg(short, long, default_value_t = false)]
+    fps: bool,
 }
 
 /// The drawing state of a player in the game
@@ -328,6 +332,10 @@ fn main() {
 
         loop {
             clear_background(LIGHTGRAY);
+
+            if args.fps {
+                draw_fps();
+            }
 
             if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
                 sim.get_strategy_mut(0).outcome = None;
