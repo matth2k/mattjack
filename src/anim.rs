@@ -11,14 +11,16 @@ use std::ops::{Deref, DerefMut};
 /// A trait for objects that can be animated
 pub trait Animate: Redrawable {
     /// Update the animation in seconds
-    fn step(&mut self, dt: f32);
+    fn step(&mut self, _dt: f32) {}
 
     /// Returns `true` if the animation is finished
-    fn finished(&self) -> bool;
+    fn finished(&self) -> bool {
+        true
+    }
 }
 
 /// 2nd order movement between two points emulating flicking a card
-pub struct Flick<T: Redrawable> {
+pub struct Flick<T: Animate> {
     start_pos: Vec2,
     end_pos: Vec2,
     cur_pos: Vec2,
@@ -31,7 +33,7 @@ pub struct Flick<T: Redrawable> {
     obj: T,
 }
 
-impl<T: Redrawable> Deref for Flick<T> {
+impl<T: Animate> Deref for Flick<T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
@@ -39,13 +41,13 @@ impl<T: Redrawable> Deref for Flick<T> {
     }
 }
 
-impl<T: Redrawable> DerefMut for Flick<T> {
+impl<T: Animate> DerefMut for Flick<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.obj
     }
 }
 
-impl<T: Redrawable> Flick<T> {
+impl<T: Animate> Flick<T> {
     /// Create a new animation between two points for `duration` seconds.
     /// The animation does not change directions.
     pub fn new(
@@ -95,7 +97,7 @@ impl<T: Redrawable> Flick<T> {
     }
 }
 
-impl<T: Redrawable> Redrawable for Flick<T> {
+impl<T: Animate> Redrawable for Flick<T> {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         self.obj.render(
             pos + self.cur_pos * scale,
@@ -105,8 +107,10 @@ impl<T: Redrawable> Redrawable for Flick<T> {
     }
 }
 
-impl<T: Redrawable> Animate for Flick<T> {
+impl<T: Animate> Animate for Flick<T> {
     fn step(&mut self, dt: f32) {
+        self.obj.step(dt);
+
         if !self.finished_translating() {
             let direction = self.direction();
             self.velocity_pos += self.accel_pos * dt;
@@ -124,6 +128,110 @@ impl<T: Redrawable> Animate for Flick<T> {
     }
 
     fn finished(&self) -> bool {
-        self.finished_translating() && self.finished_rotating()
+        self.finished_translating() && self.finished_rotating() && self.obj.finished()
+    }
+}
+
+/// A rumbling object
+pub struct Rumble<T: Animate> {
+    magnitude_x: f32,
+    magnitude_y: f32,
+    magnitude_r: f32,
+    magnitude_s: f32,
+    period_x: f32,
+    period_y: f32,
+    period_r: f32,
+    period_s: f32,
+    time: f32,
+    pos: Vec2,
+    rotation: f32,
+    scale: f32,
+    duration: f32,
+    obj: T,
+}
+
+impl<T: Animate> Deref for Rumble<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        &self.obj
+    }
+}
+
+impl<T: Animate> DerefMut for Rumble<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.obj
+    }
+}
+
+impl<T: Animate> Rumble<T> {
+    /// Create a new rumbling object that expires after `duration` seconds.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        magnitude_x: f32,
+        magnitude_y: f32,
+        magnitude_r: f32,
+        magnitude_s: f32,
+        period_x: f32,
+        period_y: f32,
+        period_r: f32,
+        period_s: f32,
+        duration: f32,
+        obj: T,
+    ) -> Self {
+        Self {
+            magnitude_x,
+            magnitude_y,
+            magnitude_r,
+            magnitude_s,
+            period_x,
+            period_y,
+            period_r,
+            period_s,
+            time: 0.0,
+            pos: Vec2::ZERO,
+            rotation: 0.0,
+            scale: 0.0,
+            duration,
+            obj,
+        }
+    }
+
+    fn rng(&self) -> f32 {
+        rand::gen_range(0.95, 1.05)
+    }
+}
+
+impl<T: Animate> Redrawable for Rumble<T> {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        self.obj.render(
+            pos + self.pos * scale,
+            scale * (1.0 + self.scale),
+            rotation + self.rotation,
+        )
+    }
+}
+
+impl<T: Animate> Animate for Rumble<T> {
+    fn step(&mut self, dt: f32) {
+        self.obj.step(dt);
+        self.time += dt;
+
+        if self.time >= self.duration {
+            self.pos = Vec2::ZERO;
+            self.rotation = 0.0;
+            self.scale = 0.0;
+            return;
+        }
+
+        let x = self.rng() * self.magnitude_x * f32::sin(self.period_x * self.time);
+        let y = self.rng() * self.magnitude_y * f32::sin(self.period_y * self.time);
+        self.pos = vec2(x, y);
+        self.rotation = self.rng() * self.magnitude_r * f32::sin(self.period_r * self.time);
+        self.scale = self.rng() * self.magnitude_s * f32::sin(self.period_s * self.time);
+    }
+
+    fn finished(&self) -> bool {
+        self.time >= self.duration && self.obj.finished()
     }
 }

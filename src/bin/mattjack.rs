@@ -1,6 +1,6 @@
 use clap::Parser;
 use macroquad::prelude::*;
-use mattjack::anim::Animate;
+use mattjack::anim::{Animate, Rumble};
 use mattjack::graphics::{DrawVec, Text};
 use mattjack::{AnimatedHand, Draw, Redrawable};
 use shoo::{
@@ -53,6 +53,8 @@ struct Player {
     hand: Option<AnimatedHand>,
     /// The dealer hand
     dealer: Option<AnimatedHand>,
+    /// A special card to be rumbled
+    rumble: Option<Rumble<Card>>,
     /// The current decision the player staged
     choice: Option<Decision>,
     /// The current outcome of the hand
@@ -80,6 +82,7 @@ impl Player {
         Self {
             hand: None,
             dealer: None,
+            rumble: None,
             choice: None,
             outcome: None,
             bankroll: bankroll.units(),
@@ -127,6 +130,9 @@ impl Animate for Player {
         if let Some(dealer) = &mut self.dealer {
             dealer.step(dt);
         }
+        if let Some(rumble) = &mut self.rumble {
+            rumble.step(dt);
+        }
     }
 
     fn finished(&self) -> bool {
@@ -162,7 +168,9 @@ impl Redrawable for Player {
             }
         }
 
-        if let Some(dealer) = &self.dealer {
+        if let Some(dealer) = &self.rumble {
+            res.push(dealer.render(pos + vec2(6.0, -6.0) * scale, scale, rotation));
+        } else if let Some(dealer) = &self.dealer {
             res.push(dealer.render(pos + vec2(6.0, -6.0) * scale, scale, rotation));
         }
 
@@ -233,8 +241,14 @@ impl Strategy for Player {
         let res = self.choice;
 
         if self.update_hand(hand) {
+            if upcard.is_ace() {
+                self.rumble = Some(Rumble::new(
+                    0.1, 0.1, 0.05, 0.02, 200.0, 300.0, 500.0, 700.0, 2.0, upcard,
+                ));
+            }
+
             let mut dhand = AnimatedHand::default();
-            dhand.insert(upcard, vec2(2.0, -2.0), 2, self.anim_duration / 3.0);
+            dhand.insert(upcard, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
             self.dealer = Some(dhand);
         }
 
@@ -268,6 +282,7 @@ impl Strategy for Player {
         }
 
         self.choice = None;
+        self.rumble = None;
         self.outcome = outcomes.first().copied();
         self.shuffled = false;
     }

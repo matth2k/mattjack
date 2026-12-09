@@ -50,6 +50,8 @@ impl Redrawable for Card {
     }
 }
 
+impl Animate for Card {}
+
 impl Redrawable for Hand {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = DrawVec::new();
@@ -62,6 +64,8 @@ impl Redrawable for Hand {
         Box::new(res)
     }
 }
+
+impl Animate for Hand {}
 
 /// A hand that keeps track of the last card and animates it moving into the hand
 #[derive(Default)]
