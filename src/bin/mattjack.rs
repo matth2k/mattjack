@@ -1,10 +1,12 @@
 use clap::Parser;
 use macroquad::prelude::*;
+use mattjack::anim::Animate;
 use mattjack::graphics::{DrawVec, Text};
-use mattjack::{Draw, Redrawable};
+use mattjack::{AnimatedHand, Draw, Redrawable};
 use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
 };
+use std::f32;
 
 const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
 
@@ -34,17 +36,19 @@ struct Args {
     /// The resolution scale of the game
     #[arg(short, long, default_value_t = 1.0)]
     scale: f32,
+
+    /// The animation duration for card movements
+    #[arg(short, long, default_value_t = 0.75)]
+    anim_duration: f32,
 }
 
 /// The drawing state of a player in the game
 /// It is centered upon the player hand
 struct Player {
     /// Current hand we are playing
-    hand: Option<Hand>,
-    /// The dealers upcard if it's not flipped yet
-    upcard: Option<Card>,
-    /// The dealer hand once revealed
-    dealer: Option<Hand>,
+    hand: Option<AnimatedHand>,
+    /// The dealer hand
+    dealer: Option<AnimatedHand>,
     /// The current decision the player staged
     choice: Option<Decision>,
     /// The current outcome of the hand
@@ -55,6 +59,8 @@ struct Player {
     amount: Bet,
     /// The deck was just shuffled
     shuffled: bool,
+    /// Animation time duration,
+    anim_duration: f32,
 }
 
 impl std::fmt::Display for Player {
@@ -64,17 +70,68 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    fn new(bankroll: Bet, amount: Bet) -> Self {
+    fn new(bankroll: Bet, amount: Bet, anim_duration: f32) -> Self {
         Self {
             hand: None,
-            upcard: None,
             dealer: None,
             choice: None,
             outcome: None,
             bankroll: bankroll.units(),
             amount,
             shuffled: false,
+            anim_duration,
         }
+    }
+
+    /// Returns true if the hand is new relative to the player state
+    fn new_hand_relative(&self, hand: &Hand) -> bool {
+        match &self.hand {
+            Some(phand) => hand.len() == 2 && **phand != *hand,
+            None => true,
+        }
+    }
+
+    /// Returns `true` if the hand was replaced
+    fn update_hand(&mut self, hand: &Hand) -> bool {
+        let new_hand = self.new_hand_relative(hand);
+        if new_hand {
+            let mut phand = AnimatedHand::default();
+            for c in hand.into_iter() {
+                phand.insert(c, vec2(8.0, -12.0), 5, self.anim_duration);
+            }
+            self.hand = Some(phand);
+        } else if self.hand.as_ref().unwrap().len() < hand.len() {
+            self.hand.as_mut().unwrap().insert(
+                hand.last().unwrap(),
+                vec2(8.0, -12.0),
+                5,
+                self.anim_duration,
+            );
+        }
+        new_hand
+    }
+}
+
+impl Animate for Player {
+    fn step(&mut self, dt: f32) {
+        if let Some(hand) = &mut self.hand {
+            hand.step(dt);
+        }
+        if let Some(dealer) = &mut self.dealer {
+            dealer.step(dt);
+        }
+    }
+
+    fn finished(&self) -> bool {
+        let hand_fin = match &self.hand {
+            Some(hand) => hand.finished(),
+            None => true,
+        };
+        let dealer_fin = match &self.dealer {
+            Some(dealer) => dealer.finished(),
+            None => true,
+        };
+        hand_fin && dealer_fin
     }
 }
 
@@ -98,13 +155,8 @@ impl Redrawable for Player {
             }
         }
 
-        let dealerpos = pos + vec2(6.0, -6.0) * scale;
-        if let Some(upcard) = &self.upcard {
-            res.push(upcard.render(dealerpos, scale, rotation));
-        }
-
         if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(dealerpos, scale, rotation));
+            res.push(dealer.render(pos + vec2(6.0, -6.0) * scale, scale, rotation));
         }
 
         if let Some(outcome) = &self.outcome {
@@ -172,11 +224,16 @@ impl Strategy for Player {
 
     fn decide(&mut self, hand: &Hand, upcard: Card) -> Option<Decision> {
         let res = self.choice;
-        self.upcard = Some(upcard);
-        self.hand = Some(hand.clone());
-        self.dealer = None;
+
+        if self.update_hand(hand) {
+            let mut dhand = AnimatedHand::default();
+            dhand.insert(upcard, vec2(2.0, -2.0), 2, self.anim_duration / 3.0);
+            self.dealer = Some(dhand);
+        }
+
         self.choice = None;
         self.outcome = None;
+
         if hand.blackjack() {
             Some(Decision::Stand)
         } else {
@@ -185,10 +242,23 @@ impl Strategy for Player {
     }
 
     fn process(&mut self, hands: &[Hand], dealer: &Hand, outcomes: &[Outcome]) {
-        self.dealer = Some(dealer.clone());
-        self.hand = hands.first().cloned();
+        let hand = hands.first().unwrap();
+        if self.update_hand(hand) {
+            let mut dhand = AnimatedHand::default();
+            for card in dealer.into_iter().skip(1) {
+                dhand.insert(card, vec2(2.0, -2.0), 2, self.anim_duration / 3.0);
+            }
+            self.dealer = Some(dhand);
+        } else {
+            for card in dealer.into_iter().skip(1) {
+                self.dealer
+                    .as_mut()
+                    .unwrap()
+                    .insert(card, vec2(2.0, -2.0), 2, 0.25);
+            }
+        }
+
         self.choice = None;
-        self.upcard = None;
         self.outcome = outcomes.first().copied();
         self.shuffled = false;
     }
@@ -208,10 +278,16 @@ fn main() {
     let args = Args::parse();
     let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 0, 1);
     let bankroll = Bet::from(args.bankroll);
-    let player = Player::new(bankroll.clone(), Bet::from(args.amount));
+    let player = Player::new(bankroll.clone(), Bet::from(args.amount), args.anim_duration);
     let mut sim = Simulator::new(player, bankroll, rules);
 
-    macroquad::Window::new("Matt2k Blackjack", async move {
+    let conf = Conf {
+        window_title: "Matt2k Blackjack".to_string(),
+        sample_count: 4,
+        ..Default::default()
+    };
+
+    macroquad::Window::from_config(conf, async move {
         request_new_screen_size(args.scale * 800.0, args.scale * 600.0);
 
         let font =
@@ -240,11 +316,12 @@ fn main() {
                 sim.get_strategy_mut(0).set_decision(Decision::Double);
             }
 
+            sim.get_strategy_mut(0).step(get_frame_time());
             sim.get_strategy(0)
                 .render(vec2(x, y), args.scale * 37.0, 0.0)
                 .draw();
 
-            if sim.hand_in_progress() {
+            if sim.hand_in_progress() && sim.get_strategy(0).finished() {
                 sim.continue_hand();
             } else {
                 sim.get_strategy_mut(0).bankroll = sim.get_bankroll(0).units();
