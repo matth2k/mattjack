@@ -38,8 +38,12 @@ struct Args {
     scale: f32,
 
     /// The animation duration for card movements
-    #[arg(short, long, default_value_t = 0.75)]
+    #[arg(short, long, default_value_t = 0.5)]
     anim_duration: f32,
+
+    /// The number of times a card is spun
+    #[arg(short, long, default_value_t = 2)]
+    rotations: usize,
 }
 
 /// The drawing state of a player in the game
@@ -61,6 +65,8 @@ struct Player {
     shuffled: bool,
     /// Animation time duration,
     anim_duration: f32,
+    /// Number of spins for the animation
+    num_spins: usize,
 }
 
 impl std::fmt::Display for Player {
@@ -70,7 +76,7 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    fn new(bankroll: Bet, amount: Bet, anim_duration: f32) -> Self {
+    fn new(bankroll: Bet, amount: Bet, anim_duration: f32, num_spins: usize) -> Self {
         Self {
             hand: None,
             dealer: None,
@@ -80,6 +86,7 @@ impl Player {
             amount,
             shuffled: false,
             anim_duration,
+            num_spins,
         }
     }
 
@@ -97,14 +104,14 @@ impl Player {
         if new_hand {
             let mut phand = AnimatedHand::default();
             for c in hand.into_iter() {
-                phand.insert(c, vec2(8.0, -12.0), 5, self.anim_duration);
+                phand.insert(c, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
             }
             self.hand = Some(phand);
         } else if self.hand.as_ref().unwrap().len() < hand.len() {
             self.hand.as_mut().unwrap().insert(
                 hand.last().unwrap(),
                 vec2(8.0, -12.0),
-                5,
+                self.num_spins,
                 self.anim_duration,
             );
         }
@@ -246,15 +253,17 @@ impl Strategy for Player {
         if self.update_hand(hand) {
             let mut dhand = AnimatedHand::default();
             for card in dealer.into_iter() {
-                dhand.insert(card, vec2(2.0, -2.0), 2, self.anim_duration / 3.0);
+                dhand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
             }
             self.dealer = Some(dhand);
         } else {
             for card in dealer.into_iter().skip(1) {
-                self.dealer
-                    .as_mut()
-                    .unwrap()
-                    .insert(card, vec2(2.0, -2.0), 2, 0.25);
+                self.dealer.as_mut().unwrap().insert(
+                    card,
+                    vec2(8.0, -12.0),
+                    self.num_spins,
+                    self.anim_duration,
+                );
             }
         }
 
@@ -278,7 +287,12 @@ fn main() {
     let args = Args::parse();
     let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 0, 1);
     let bankroll = Bet::from(args.bankroll);
-    let player = Player::new(bankroll.clone(), Bet::from(args.amount), args.anim_duration);
+    let player = Player::new(
+        bankroll.clone(),
+        Bet::from(args.amount),
+        args.anim_duration,
+        args.rotations,
+    );
     let mut sim = Simulator::new(player, bankroll, rules);
 
     let conf = Conf {
