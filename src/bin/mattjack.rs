@@ -38,8 +38,8 @@ struct Args {
     scale: f32,
 
     /// The animation duration for card movements
-    #[arg(short, long, default_value_t = 0.5)]
-    anim_duration: f32,
+    #[arg(short, long, default_value_t = 0.45)]
+    duration: f32,
 
     /// The number of times a card is spun
     #[arg(short, long, default_value_t = 2)]
@@ -290,7 +290,7 @@ fn main() {
     let player = Player::new(
         bankroll.clone(),
         Bet::from(args.amount),
-        args.anim_duration,
+        args.duration,
         args.rotations,
     );
     let mut sim = Simulator::new(player, bankroll, rules);
