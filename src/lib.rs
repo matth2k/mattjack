@@ -6,12 +6,16 @@ A blackjack game
 
 */
 
+pub mod anim;
 pub mod graphics;
 pub use graphics::{Draw, Redrawable};
 
+use anim::{Animate, Flick};
 use graphics::{BorderedRoundedRectangle, DrawVec, Text};
 use macroquad::prelude::*;
 use shoo::{Card, Hand, Suit};
+use std::f32;
+use std::ops::Deref;
 
 impl Redrawable for Card {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
@@ -56,5 +60,65 @@ impl Redrawable for Hand {
 
         res.rotate_about_center(rotation);
         Box::new(res)
+    }
+}
+
+/// A hand that keeps track of the last card and animates it moving into the hand
+#[derive(Default)]
+pub struct AnimatedHand {
+    hand: Hand,
+    last: Option<Flick<Card>>,
+    actual: Hand,
+}
+
+impl Redrawable for AnimatedHand {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        let mut res = DrawVec::new();
+        let increment = vec2(1.0, -1.0) * scale;
+        let hand = &self.hand;
+        for (i, card) in hand.into_iter().enumerate() {
+            res.push(card.render(pos + increment * i as f32, scale, 0.0));
+        }
+        if let Some(last) = &self.last {
+            res.push(last.render(pos + increment * hand.len() as f32, scale, 0.0));
+        }
+
+        res.rotate_about_center(rotation);
+        Box::new(res)
+    }
+}
+
+impl Animate for AnimatedHand {
+    fn step(&mut self, dt: f32) {
+        if let Some(last) = &mut self.last {
+            last.step(dt);
+        }
+    }
+
+    fn finished(&self) -> bool {
+        match &self.last {
+            Some(last) => last.finished(),
+            None => true,
+        }
+    }
+}
+
+impl AnimatedHand {
+    /// Insert a card into the hand with a displacement and time length for the animation
+    pub fn insert(&mut self, card: Card, dx: Vec2, spins: usize, time: f32) {
+        let end_rotation = spins as f32 * f32::consts::TAU;
+        if let Some(c) = &self.last {
+            self.hand.insert(**c);
+        }
+        self.last = Some(Flick::new(dx, Vec2::ZERO, 0.0, end_rotation, time, card));
+        self.actual.insert(card);
+    }
+}
+
+impl Deref for AnimatedHand {
+    type Target = Hand;
+
+    fn deref(&self) -> &Self::Target {
+        &self.actual
     }
 }
