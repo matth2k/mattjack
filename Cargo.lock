@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "mattjack"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "clap",
  "macroquad",
@@ -465,9 +465,9 @@ dependencies = [
 
 [[package]]
 name = "shoo"
-version = "0.8.2"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b088029499822610b4141f01ac965285ab4cd0b1aa5af15cb38a43a00376cbd"
+checksum = "72e35531f7c20f882d255ccdb125d34257fb1308633365e71f616eb2a906dd45"
 dependencies = [
  "rand",
  "rand_distr",

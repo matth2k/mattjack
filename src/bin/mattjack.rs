@@ -96,34 +96,6 @@ impl Player {
             num_spins,
         }
     }
-
-    /// Returns true if the hand is new relative to the player state
-    fn new_hand_relative(&self, hand: &Hand) -> bool {
-        match &self.hand {
-            Some(phand) => hand.len() == 2 && **phand != *hand,
-            None => true,
-        }
-    }
-
-    /// Returns `true` if the hand was replaced
-    fn update_hand(&mut self, hand: &Hand) -> bool {
-        let new_hand = self.new_hand_relative(hand);
-        if new_hand {
-            let mut phand = AnimatedHand::default();
-            for c in hand.into_iter() {
-                phand.insert(c, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-            }
-            self.hand = Some(phand);
-        } else if self.hand.as_ref().unwrap().len() < hand.len() {
-            self.hand.as_mut().unwrap().insert(
-                hand.last().unwrap(),
-                vec2(8.0, -12.0),
-                self.num_spins,
-                self.anim_duration,
-            );
-        }
-        new_hand
-    }
 }
 
 impl Animate for Player {
@@ -241,24 +213,37 @@ impl Strategy for Player {
         None
     }
 
-    fn decide(&mut self, hand: &Hand, upcard: Card) -> Option<Decision> {
-        let res = self.choice;
+    fn new_hand(&mut self, hand: &Hand, upcard: Card) {
+        let mut phand = AnimatedHand::default();
+        for c in hand.into_iter() {
+            phand.insert(c, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
+        }
+        self.hand = Some(phand);
 
-        if self.update_hand(hand) {
-            if upcard.is_ace() {
-                self.rumble = Some(Rumble::new(
-                    0.1, 0.1, 0.05, 0.02, 200.0, 300.0, 500.0, 700.0, 2.0, upcard,
-                ));
-            }
+        let mut dhand = AnimatedHand::default();
+        dhand.insert(upcard, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
+        self.dealer = Some(dhand);
 
-            let mut dhand = AnimatedHand::default();
-            dhand.insert(upcard, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-            self.dealer = Some(dhand);
+        if upcard.is_ace() {
+            self.rumble = Some(Rumble::new(
+                -0.1, 0.1, 0.05, 0.02, 200.0, 300.0, 500.0, 700.0, 2.0, upcard,
+            ));
         }
 
         self.choice = None;
         self.outcome = None;
+    }
 
+    fn decide(&mut self, hand: &Hand, _upcard: Card) -> Option<Decision> {
+        let res = self.choice;
+
+        let chand = self.hand.as_mut().unwrap();
+        let clen = chand.len();
+        for card in hand.into_iter().skip(clen) {
+            chand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
+        }
+
+        self.choice = None;
         if hand.blackjack() {
             Some(Decision::Stand)
         } else {
@@ -268,21 +253,16 @@ impl Strategy for Player {
 
     fn process(&mut self, hands: &[Hand], dealer: &Hand, outcomes: &[Outcome]) {
         let hand = hands.first().unwrap();
-        if self.update_hand(hand) {
-            let mut dhand = AnimatedHand::default();
-            for card in dealer.into_iter() {
-                dhand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-            }
-            self.dealer = Some(dhand);
-        } else {
-            for card in dealer.into_iter().skip(1) {
-                self.dealer.as_mut().unwrap().insert(
-                    card,
-                    vec2(8.0, -12.0),
-                    self.num_spins,
-                    self.anim_duration,
-                );
-            }
+
+        let chand = self.hand.as_mut().unwrap();
+        let clen = chand.len();
+        for card in hand.into_iter().skip(clen) {
+            chand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
+        }
+
+        let dhand = self.dealer.as_mut().unwrap();
+        for card in dealer.into_iter().skip(1) {
+            dhand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
         }
 
         self.choice = None;
