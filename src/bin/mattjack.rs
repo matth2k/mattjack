@@ -1,7 +1,7 @@
 use clap::Parser;
 use macroquad::prelude::*;
 use mattjack::anim::{Animate, Rumble};
-use mattjack::graphics::{DrawVec, Text};
+use mattjack::graphics::{Anchor, DrawVec, Text};
 use mattjack::{AnimatedHand, Draw, Redrawable};
 use shoo::{
     Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
@@ -127,14 +127,27 @@ impl Animate for Player {
 impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = DrawVec::new();
+        res.push(Anchor::new(pos.x, pos.y));
+
+        let unit = 5.0 * scale;
+        let hand_pos = pos + vec2(-1.25 * unit, unit);
+        let dealer_pos = pos + vec2(0.0, -0.5 * unit);
+
+        // All the text positions
+        let val_pos = hand_pos + vec2(1.25 * unit, 0.25 * unit);
+        let help_pos = val_pos + vec2(0.0, 0.25 * unit);
+        let bankroll_pos = pos + vec2(-1.25 * unit, -1.25 * unit);
+        let outcome_pos = pos + vec2(1.5 * unit, -1.25 * unit);
+        let shuffled_pos = outcome_pos + vec2(0.0, 0.25 * unit);
+
         let font_size = 30;
         let font_scale = 0.02 * scale;
         if let Some(hand) = &self.hand {
-            res.push(hand.render(pos, scale, rotation));
+            res.push(hand.render(hand_pos, scale, rotation));
             if let Some(val) = hand.value() {
                 let text = Text::new(
                     format!("Value: {}", val),
-                    pos + vec2(8.0, -1.0) * scale,
+                    val_pos,
                     rotation,
                     font_size,
                     font_scale,
@@ -145,9 +158,9 @@ impl Redrawable for Player {
         }
 
         if let Some(dealer) = &self.rumble {
-            res.push(dealer.render(pos + vec2(6.0, -6.0) * scale, scale, rotation));
+            res.push(dealer.render(dealer_pos, scale, rotation));
         } else if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(pos + vec2(6.0, -6.0) * scale, scale, rotation));
+            res.push(dealer.render(dealer_pos, scale, rotation));
         }
 
         if let Some(outcome) = &self.outcome {
@@ -161,7 +174,7 @@ impl Redrawable for Player {
 
             let text = Text::new(
                 format!("Outcome: {:?}", outcome),
-                pos + vec2(12.0, -5.0) * scale,
+                outcome_pos,
                 rotation,
                 font_size,
                 font_scale,
@@ -173,7 +186,7 @@ impl Redrawable for Player {
         if self.shuffled {
             let text = Text::new(
                 "Shoe shuffled!".to_string(),
-                pos + vec2(12.0, -8.0) * scale,
+                shuffled_pos,
                 rotation,
                 font_size,
                 font_scale,
@@ -184,7 +197,7 @@ impl Redrawable for Player {
 
         res.push(Text::new(
             format!("Bankroll: {}", self.bankroll),
-            pos + vec2(0.0, -5.0) * scale,
+            bankroll_pos,
             rotation,
             font_size,
             font_scale,
@@ -193,7 +206,7 @@ impl Redrawable for Player {
 
         res.push(Text::new(
             CONTROLS.to_string(),
-            pos + vec2(7.0, 2.5) * scale,
+            help_pos,
             rotation,
             font_size,
             font_scale,
@@ -307,8 +320,12 @@ fn main() {
             load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
         set_default_font(font);
 
-        let x = screen_width() / 4.0;
-        let y = screen_height() * 1.2 * args.scale;
+        next_frame().await;
+        clear_background(LIGHTGRAY);
+        next_frame().await;
+
+        let x = screen_width() / 2.0;
+        let y = screen_height() / 2.0;
 
         loop {
             clear_background(LIGHTGRAY);
