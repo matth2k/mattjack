@@ -17,6 +17,8 @@ use shoo::{Card, Hand, Suit};
 use std::f32;
 use std::ops::Deref;
 
+const PAPER_COLOR: Color = Color::from_rgba(255, 255, 238, 255);
+
 impl Redrawable for Card {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let w = 2.5 * scale;
@@ -26,7 +28,13 @@ impl Redrawable for Card {
         let mut res = DrawVec::new();
 
         res.push(BorderedRoundedRectangle::new(
-            pos.x, pos.y, w, h, r, 0.0, WHITE,
+            pos.x,
+            pos.y,
+            w,
+            h,
+            r,
+            0.0,
+            PAPER_COLOR,
         ));
 
         let rank = self.rank().to_string();

@@ -8,6 +8,8 @@ use shoo::{
 };
 use std::f32;
 
+const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
+const GOLD_COLOR: Color = Color::from_rgba(212, 175, 55, 255);
 const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double";
 
 // Use from_bytes trick to package font with the binary.
@@ -151,7 +153,7 @@ impl Redrawable for Player {
                     rotation,
                     font_size,
                     font_scale,
-                    BLACK,
+                    GOLD_COLOR,
                 );
                 res.push(text);
             }
@@ -201,7 +203,7 @@ impl Redrawable for Player {
             rotation,
             font_size,
             font_scale,
-            BLACK,
+            GOLD_COLOR,
         ));
 
         res.push(Text::new(
@@ -210,7 +212,7 @@ impl Redrawable for Player {
             rotation,
             font_size,
             font_scale,
-            BLACK,
+            GOLD_COLOR,
         ));
 
         Box::new(res)
@@ -321,14 +323,14 @@ fn main() {
         set_default_font(font);
 
         next_frame().await;
-        clear_background(LIGHTGRAY);
+        clear_background(BG_COLOR);
         next_frame().await;
 
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
         loop {
-            clear_background(LIGHTGRAY);
+            clear_background(BG_COLOR);
 
             if args.fps {
                 draw_fps();
