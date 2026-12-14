@@ -326,8 +326,14 @@ impl Strategy for Player {
 
         self.update_hand(hand);
 
+        // We either have to update this hand or the next
         if res.is_some() {
             self.hand_updated = false;
+        }
+
+        // Splits needs to be cleared to update the second hard
+        if res.is_some_and(|d| d == Decision::Split) {
+            self.hands[self.current_hand] = AnimatedHand::default();
         }
 
         self.choice = None;
