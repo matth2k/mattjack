@@ -14,6 +14,7 @@ const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double
 
 // Use from_bytes trick to package font with the binary.
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
+const MAX_SPLIT_LEVEL: usize = 3;
 
 /// Matt2k Blackjack
 #[derive(Parser, Debug)]
@@ -333,7 +334,10 @@ impl Strategy for Player {
 
         // Split requires hand clearing
         // This will glitch de-sync if the split is against the rules
-        if hand.is_pair() && res.is_some_and(|d| d == Decision::Split) {
+        if hand.is_pair()
+            && hand.split_level() < MAX_SPLIT_LEVEL
+            && res.is_some_and(|d| d == Decision::Split)
+        {
             self.hands[self.current_hand] = AnimatedHand::default();
             self.hands
                 .insert(self.current_hand + 1, AnimatedHand::default());
@@ -381,7 +385,8 @@ impl Player {
 
 fn main() {
     let args = Args::parse();
-    let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 3, 4);
+    let rules =
+        shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, MAX_SPLIT_LEVEL, 4);
     let bankroll = Bet::from(args.bankroll);
     let player = Player::new(
         bankroll.clone(),
