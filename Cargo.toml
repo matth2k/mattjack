@@ -1,6 +1,6 @@
 [package]
 name = "mattjack"
-version = "0.2.4"
+version = "0.2.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 
@@ -28,4 +28,4 @@ repository = "https://github.com/matth2k/mattjack"
 [dependencies]
 clap = {version = "4.6.10", features = ["derive"] }
 macroquad = "0.4.16"
-shoo = "0.9.0"
+shoo = "0.10.3"
