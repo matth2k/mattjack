@@ -195,6 +195,7 @@ impl Redrawable for Player {
                 font_scale,
                 GOLD_COLOR,
             );
+            res.push(text);
 
             if i == self.current_hand && self.outcomes.is_empty() {
                 res.push(Triangle::new(
@@ -204,7 +205,6 @@ impl Redrawable for Player {
                     GOLD_COLOR,
                 ));
             }
-            res.push(text);
         }
 
         if let Some(dealer) = &self.rumble {
