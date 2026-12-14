@@ -194,6 +194,71 @@ impl Draw for Anchor {
     fn draw(&self) {}
 }
 
+/// An equilateral triangle
+#[derive(Clone)]
+pub struct Triangle {
+    center: Vec2,
+    color: Color,
+    points: [Vec2; 3],
+}
+
+impl Triangle {
+    /// Create a new triangle where `(x, y)` marks the center
+    pub fn new(pos: Vec2, size: f32, rotation: f32, color: Color) -> Self {
+        let center = pos;
+        let r = size * (3.0_f32).sqrt() / 3.0;
+
+        let points = [
+            center + vec2(0.0, r),
+            center + vec2(size / 2.0, -r / 2.0),
+            center + vec2(-size / 2.0, -r / 2.0),
+        ];
+
+        let mut s = Self {
+            center,
+            color,
+            points,
+        };
+        s.rotate_about_center(rotation);
+        s
+    }
+}
+
+impl Draw for Triangle {
+    fn center(&self) -> Vec2 {
+        self.center
+    }
+
+    fn rotate(&mut self, point: Vec2, angle: f32) {
+        for p in self.points.iter_mut() {
+            *p = rotate_point(*p, point, angle);
+        }
+        self.center = rotate_point(self.center, point, angle);
+    }
+
+    fn color(&mut self, color: Color) {
+        self.color = color;
+    }
+
+    fn scale(&mut self, factor: f32) {
+        let center = self.center;
+        for p in self.points.iter_mut() {
+            *p = center + (*p - center) * factor;
+        }
+    }
+
+    fn translate(&mut self, dx: Vec2) {
+        for p in self.points.iter_mut() {
+            *p += dx;
+        }
+        self.center += dx;
+    }
+
+    fn draw(&self) {
+        draw_triangle(self.points[0], self.points[1], self.points[2], self.color);
+    }
+}
+
 /// A normal rectangle
 #[derive(Clone)]
 pub struct Rectangle {
