@@ -166,7 +166,7 @@ impl Redrawable for Player {
         res.push(Anchor::new(pos.x, pos.y));
 
         let unit = 5.0 * scale;
-        let hand_pos = pos + vec2(-1.25 * unit, unit);
+        let hand_pos = pos + vec2(-(1.25 + 0.22 * self.wager.len() as f32) * unit, unit);
         let hand_offset = vec2(1.5 * unit, 0.0);
         let dealer_pos = pos + vec2(0.0, -0.5 * unit);
         let newline_offset = vec2(0.0, 0.25 * unit);
@@ -174,7 +174,7 @@ impl Redrawable for Player {
         // All the text positions
         let val_pos = hand_pos + vec2(0.75 * unit, 0.25 * unit);
         let tick_pos = hand_pos + vec2(0.0, -0.75 * unit);
-        let help_pos = val_pos + vec2(0.3 * unit, 0.25 * unit);
+        let help_pos = val_pos + vec2((0.8 - 0.22 * self.wager.len() as f32) * unit, 0.25 * unit);
         let bankroll_pos = pos + vec2(-1.25 * unit, -1.25 * unit);
         let shuffled_pos = pos + vec2(1.5 * unit, -1.25 * unit);
         let outcome_pos = shuffled_pos + newline_offset;
@@ -327,13 +327,16 @@ impl Strategy for Player {
         self.update_hand(hand);
 
         // We either have to update this hand or the next
-        if res.is_some() {
+        if res.is_some() || hand.blackjack() {
             self.hand_updated = false;
         }
 
-        // Splits needs to be cleared to update the second hard
-        if res.is_some_and(|d| d == Decision::Split) {
+        // Split requires hand clearing
+        // This will glitch de-sync if the split is against the rules
+        if hand.is_pair() && res.is_some_and(|d| d == Decision::Split) {
             self.hands[self.current_hand] = AnimatedHand::default();
+            self.hands
+                .insert(self.current_hand + 1, AnimatedHand::default());
         }
 
         self.choice = None;
@@ -378,7 +381,7 @@ impl Player {
 
 fn main() {
     let args = Args::parse();
-    let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 2, 4);
+    let rules = shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, 3, 4);
     let bankroll = Bet::from(args.bankroll);
     let player = Player::new(
         bankroll.clone(),
@@ -395,8 +398,13 @@ fn main() {
         ..Default::default()
     };
 
+    let extra_space = if args.amount_hands <= 2 {
+        0.0
+    } else {
+        200.0 * (args.amount_hands - 2) as f32
+    };
     macroquad::Window::from_config(conf, async move {
-        request_new_screen_size(args.scale * 800.0, args.scale * 600.0);
+        request_new_screen_size(args.scale * (800.0 + extra_space), args.scale * 600.0);
 
         let font =
             load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
