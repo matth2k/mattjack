@@ -13,7 +13,6 @@ const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double
 
 // Use from_bytes trick to package font with the binary.
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
-const MAX_HANDS_CANVAS: usize = 4;
 
 /// Matt2k Blackjack
 #[derive(Parser, Debug)]
@@ -127,8 +126,8 @@ impl Player {
             wager: vec![bet_per_hand; num_hands],
             card_anim_duration,
             card_num_spins,
-            table_width: 250.0,
-            table_height: 150.0,
+            table_width: (num_hands + 2) as f32 * 200.0,
+            table_height: 600.0,
             hands: Vec::new(),
             dealer: None,
             rumble: None,
@@ -209,6 +208,15 @@ impl Player {
 
         false
     }
+
+    fn outcome_color_txt(outcome: Outcome) -> (Color, String) {
+        match outcome {
+            Outcome::Win => (GREEN, "Hand won".to_string()),
+            Outcome::Lose | Outcome::Forfeit => (RED, "Loss".to_string()),
+            Outcome::Push => (YELLOW, "Push".to_string()),
+            Outcome::Blackjack => (PURPLE, "Blackjack!".to_string()),
+        }
+    }
 }
 
 impl Animate for Player {
@@ -239,46 +247,57 @@ impl Redrawable for Player {
         let mut res = DrawVec::new();
         res.push(Anchor::new(pos.x, pos.y));
 
-        let extra_hands = if self.wager.len() > 2 {
-            (self.wager.len() - 2) as f32
-        } else {
-            0.0
-        };
-        let unit = 5.0 * scale;
-        let hand_pos = pos + vec2(-(1.25 + 0.5 * extra_hands) * unit, unit);
-        let hand_offset = vec2(1.5 * unit, 0.0);
-        let dealer_pos = pos + vec2(0.0, -0.5 * unit);
-        let newline_offset = vec2(0.0, 0.25 * unit);
+        let hand_sep = (scale * self.table_width) / (self.wager.len() + 1) as f32;
+        let hand_offset = vec2(hand_sep, 0.0);
 
-        // All the text positions
-        let val_pos = hand_pos + vec2(0.75 * unit, 0.25 * unit);
-        let tick_pos = hand_pos + vec2(0.0, -0.75 * unit);
-        let help_pos = val_pos + vec2((0.6 - 0.15 * extra_hands) * unit, 0.25 * unit);
-        let bankroll_pos = pos + vec2(-1.25 * unit, -1.25 * unit);
-        let shuffled_pos = pos + vec2(1.5 * unit, -1.25 * unit);
+        let hand_pos = pos
+            + vec2(0.0, 0.3 * self.table_height * scale)
+            + ((self.wager.len() as f32 / 2.0) - 0.5) * hand_offset;
+        let dealer_pos = pos + vec2(0.0, -0.2 * self.table_height * scale);
+        let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
+        let bankroll_pos = pos
+            + vec2(
+                -0.4 * self.table_width * scale,
+                -0.4 * self.table_height * scale,
+            );
+        let shuffled_pos = pos
+            + vec2(
+                0.25 * self.table_width * scale,
+                -0.25 * self.table_height * scale,
+            );
+
+        // Scale relative to cards
+        let font_scale = 0.9 * scale;
+        let scale = 37.0 * scale;
+        let unit = 2.5 * scale;
+
+        let newline_offset = vec2(0.0, 0.3 * unit);
         let outcome_pos = shuffled_pos + newline_offset;
 
+        // Card text positions
+        let val_pos = hand_pos + vec2(1.25 * unit, 0.5 * unit);
+        let tick_pos = hand_pos + vec2(0.0, -1.5 * unit);
         let font_size = 30;
-        let font_scale = 0.02 * scale;
+
         for (i, hand) in self.hands.iter().enumerate() {
-            res.push(hand.render(hand_pos + i as f32 * hand_offset, scale, rotation));
+            res.push(hand.render(hand_pos - i as f32 * hand_offset, scale, rotation));
             let val_txt = match hand.value() {
                 Some(val) => format!("{}", val),
                 None => "Busted!".to_string(),
             };
             let text = Text::new(
                 val_txt,
-                val_pos + i as f32 * hand_offset,
+                val_pos - i as f32 * hand_offset,
                 rotation,
                 font_size,
-                font_scale,
+                font_scale * 0.8,
                 GOLD_COLOR,
             );
             res.push(text);
 
             if i == self.current_hand && self.outcomes.is_empty() {
                 res.push(Triangle::new(
-                    tick_pos + i as f32 * hand_offset,
+                    tick_pos - i as f32 * hand_offset,
                     15.0,
                     0.0,
                     GOLD_COLOR,
@@ -293,20 +312,7 @@ impl Redrawable for Player {
         }
 
         for (i, outcome) in self.outcomes.iter().enumerate() {
-            let color = match &outcome {
-                Outcome::Win => GREEN,
-                Outcome::Lose => RED,
-                Outcome::Push => YELLOW,
-                Outcome::Blackjack => PURPLE,
-                _ => BLACK,
-            };
-
-            let text = match &outcome {
-                Outcome::Win => "Hand won".to_string(),
-                Outcome::Lose | Outcome::Forfeit => "Loss".to_string(),
-                Outcome::Push => "Push".to_string(),
-                Outcome::Blackjack => "Blackjack!".to_string(),
-            };
+            let (color, text) = Self::outcome_color_txt(*outcome);
 
             let text = Text::new(
                 text,
@@ -460,13 +466,9 @@ fn main() {
         ..Default::default()
     };
 
-    let extra_space = if args.amount_hands <= 2 {
-        0.0
-    } else {
-        200.0 * (args.amount_hands - 2) as f32
-    };
+    let width = (2 + args.amount_hands) as f32 * 200.0;
     macroquad::Window::from_config(conf, async move {
-        request_new_screen_size(args.scale * (800.0 + extra_space), args.scale * 600.0);
+        request_new_screen_size(args.scale * width, args.scale * 600.0);
 
         let font =
             load_ttf_font_from_bytes(FONT_BYTES).expect("Failed to load font embedded in binary");
@@ -507,7 +509,7 @@ fn main() {
 
             sim.get_strategy_mut(0).step(get_frame_time());
             sim.get_strategy(0)
-                .render(vec2(x, y), args.scale * 37.0, 0.0)
+                .render(vec2(x, y), args.scale, 0.0)
                 .draw();
 
             if sim.hand_in_progress() && sim.get_strategy(0).finished() {
