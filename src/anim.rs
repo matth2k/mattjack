@@ -78,6 +78,22 @@ impl<T: Animate> Flick<T> {
         }
     }
 
+    /// Return a new flick with the same state but a different object
+    pub fn new_like<U: Animate>(&self, obj: U) -> Flick<U> {
+        Flick::<U> {
+            start_pos: self.start_pos,
+            end_pos: self.end_pos,
+            cur_pos: self.cur_pos,
+            velocity_pos: self.velocity_pos,
+            accel_pos: self.accel_pos,
+            end_rotation: self.end_rotation,
+            cur_rotation: self.cur_rotation,
+            velocity_rotation: self.velocity_rotation,
+            accel_rotation: self.accel_rotation,
+            obj,
+        }
+    }
+
     /// Get the unit vector in the direction of travel
     pub fn direction(&self) -> Vec2 {
         let dir = self.end_pos - self.start_pos;

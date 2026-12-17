@@ -465,9 +465,9 @@ dependencies = [
 
 [[package]]
 name = "shoo"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19233ada1d080ae5444546b23876d54aae1f2274acc9000cc0e8d8276cc7becb"
+checksum = "1abfc9664ebb392f7ea1984705280036783900f47b7e529ba9b1196143e68ee4"
 dependencies = [
  "rand",
  "rand_distr",

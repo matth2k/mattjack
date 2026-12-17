@@ -125,6 +125,30 @@ impl AnimatedHand {
         self.last = Some(Flick::new(dx, Vec2::ZERO, 0.0, end_rotation, time, card));
         self.actual.insert(card);
     }
+
+    /// Split a two card hand into separate animations
+    pub fn split_anim(&self) -> Option<(AnimatedHand, AnimatedHand)> {
+        if !self.actual.is_pair() {
+            return None;
+        }
+        match self.actual.clone().split_hand() {
+            Ok((h1, h2)) => {
+                let flick = self.last.as_ref().unwrap();
+                let c1 = h1.last().unwrap();
+                let c2 = h2.last().unwrap();
+                let mut a1 = AnimatedHand::default();
+                let mut a2 = AnimatedHand::default();
+                a1.last = Some(flick.new_like(c1));
+                a1.hand = Hand::default();
+                a1.actual = h1;
+                a2.last = Some(flick.new_like(c2));
+                a2.hand = Hand::default();
+                a2.actual = h2;
+                Some((a1, a2))
+            }
+            Err(_) => None,
+        }
+    }
 }
 
 impl Deref for AnimatedHand {

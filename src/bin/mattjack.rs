@@ -3,9 +3,8 @@ use macroquad::prelude::*;
 use mattjack::anim::{Animate, Rumble};
 use mattjack::graphics::{Anchor, DrawVec, Text, Triangle};
 use mattjack::{AnimatedHand, Draw, Redrawable};
-use shoo::{
-    Bet, Card, Hand, strategy::Decision, strategy::Simulator, strategy::Strategy, table::Outcome,
-};
+use shoo::strategy::{Decision, Rules, Simulator, Strategy};
+use shoo::{Bet, Card, Hand, table::Outcome};
 use std::f32;
 
 const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
@@ -14,7 +13,7 @@ const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double
 
 // Use from_bytes trick to package font with the binary.
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
-const MAX_SPLIT_LEVEL: usize = 3;
+const MAX_HANDS_CANVAS: usize = 4;
 
 /// Matt2k Blackjack
 #[derive(Parser, Debug)]
@@ -23,6 +22,10 @@ struct Args {
     /// The number of decks to use in the shoe
     #[arg(short, long, default_value_t = 2)]
     num_decks: usize,
+
+    /// The max level of hand splitting
+    #[arg(short, long, default_value_t = 2)]
+    max_split_level: usize,
 
     /// The number of hands to play at once (1-4)
     #[arg(short, long, default_value_t = 1)]
@@ -60,14 +63,25 @@ struct Args {
 /// The drawing state of a player in the game
 /// It is centered upon the player hand
 struct Player {
+    /// All the game parameters
+    /// The rules the player has to follow
+    rules: Rules,
+    /// The current bankroll of the player
+    bankroll: usize,
+    /// The current bet amount for the player
+    wager: Vec<Bet>,
+    /// Animation/gui parameters
+    /// Animation time duration,
+    card_anim_duration: f32,
+    /// Number of spins for the animation
+    card_num_spins: usize,
+    /// Width of the table (relative to  base scale)
+    table_width: f32,
+    /// Height of the table (relative to base scale)
+    table_height: f32,
+    /// Drawable components
     /// Current hands we are playing
     hands: Vec<AnimatedHand>,
-    /// The current hand we dealing/playing
-    current_hand: usize,
-    /// Hand state is up to date
-    hand_updated: bool,
-    /// This is the first decision
-    first_decision: bool,
     /// The dealer hand
     dealer: Option<AnimatedHand>,
     /// A special card to be rumbled
@@ -76,16 +90,15 @@ struct Player {
     choice: Option<Decision>,
     /// The current outcome of the hand
     outcomes: Vec<Outcome>,
-    /// The current bankroll of the player
-    bankroll: usize,
-    /// The current bet amount for the player
-    wager: Vec<Bet>,
+    /// Game state tracking
+    /// The current hand we are dealing/playing
+    current_hand: usize,
+    /// This is the first decision
+    first_decision: bool,
+    /// Last decision was a double
+    last_was_double: bool,
     /// The deck was just shuffled
     shuffled: bool,
-    /// Animation time duration,
-    anim_duration: f32,
-    /// Number of spins for the animation
-    num_spins: usize,
 }
 
 impl std::fmt::Display for Player {
@@ -95,46 +108,106 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    fn new(bankroll: Bet, amount: Bet, hands: usize, anim_duration: f32, num_spins: usize) -> Self {
+    const DEAL_DISTANCE: Vec2 = vec2(8.0, -12.0);
+    const RUMBLE_MAGNITUDE: f32 = 0.1;
+    const RUMBLE_FREQ: f32 = 200.0;
+    const RUMBLE_DURATION: f32 = 2.0;
+
+    fn new(
+        bankroll: Bet,
+        bet_per_hand: Bet,
+        num_hands: usize,
+        rules: Rules,
+        card_anim_duration: f32,
+        card_num_spins: usize,
+    ) -> Self {
         Self {
+            rules,
+            bankroll: bankroll.units(),
+            wager: vec![bet_per_hand; num_hands],
+            card_anim_duration,
+            card_num_spins,
+            table_width: 250.0,
+            table_height: 150.0,
             hands: Vec::new(),
-            current_hand: 0,
-            hand_updated: false,
-            first_decision: true,
             dealer: None,
             rumble: None,
             choice: None,
             outcomes: Vec::new(),
-            bankroll: bankroll.units(),
-            wager: vec![amount; hands],
+            current_hand: 0,
+            first_decision: true,
+            last_was_double: false,
             shuffled: false,
-            anim_duration,
-            num_spins,
         }
     }
 
-    fn update_hand(&mut self, hand: &Hand) {
-        if self.current_hand == self.hands.len() {
-            let mut chand = AnimatedHand::default();
-            for card in hand.into_iter() {
-                chand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-            }
-            self.hands.push(chand);
-            return;
-        }
+    /// Update the draw state of dealer hand
+    fn update_upcard(&mut self, upcard: Card) {
+        let mut dhand = AnimatedHand::default();
+        dhand.insert(
+            upcard,
+            Self::DEAL_DISTANCE,
+            self.card_num_spins,
+            self.card_anim_duration,
+        );
+        self.dealer = Some(dhand);
 
-        if self.current_hand > self.hands.len() {
-            panic!(
-                "Hand index {} is out of bounds for hands vector of length {}",
-                self.current_hand,
-                self.hands.len()
+        if upcard.is_ace() {
+            self.rumble = Some(Rumble::new(
+                -Self::RUMBLE_MAGNITUDE,
+                Self::RUMBLE_MAGNITUDE,
+                Self::RUMBLE_MAGNITUDE / 4.0,
+                Self::RUMBLE_MAGNITUDE / 8.0,
+                Self::RUMBLE_FREQ,
+                Self::RUMBLE_FREQ * 1.5,
+                Self::RUMBLE_FREQ * 2.5,
+                Self::RUMBLE_FREQ * 3.5,
+                Self::RUMBLE_DURATION,
+                upcard,
+            ));
+        }
+    }
+
+    /// Update the draw state of dealer hand
+    fn update_dealer_hand(&mut self, hand: &Hand) {
+        let dhand = self.dealer.get_or_insert_default();
+        for card in hand.into_iter().skip(dhand.len()) {
+            dhand.insert(
+                card,
+                Self::DEAL_DISTANCE,
+                self.card_num_spins,
+                self.card_anim_duration,
             );
         }
+        self.rumble = None;
+    }
 
+    /// Update draw state of the current player hand
+    fn update_current_hand(&mut self, hand: &Hand) {
         let chand: &mut AnimatedHand = &mut self.hands[self.current_hand];
         for card in hand.into_iter().skip(chand.len()) {
-            chand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
+            chand.insert(
+                card,
+                Self::DEAL_DISTANCE,
+                self.card_num_spins,
+                self.card_anim_duration,
+            );
         }
+    }
+
+    /// Returns true if this is the last decision
+    fn is_last_decision(&self, hand: &Hand, decision: Option<Decision>) -> bool {
+        if hand.blackjack() || hand.busted() || self.rules.must_stand(hand) {
+            return true;
+        }
+
+        if let Some(d) = decision
+            && matches!(d, Decision::Stand | Decision::Surrender)
+        {
+            return true;
+        }
+
+        false
     }
 }
 
@@ -292,64 +365,44 @@ impl Strategy for Player {
     fn dealt_hand(&mut self, hand: &Hand, upcard: Card) {
         if self.current_hand == 0 {
             self.hands.clear();
+            self.outcomes.clear();
+            self.first_decision = true;
         }
 
-        let mut phand = AnimatedHand::default();
-        for c in hand.into_iter() {
-            phand.insert(c, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-        }
-        self.hands.push(phand);
-
-        let mut dhand = AnimatedHand::default();
-        dhand.insert(upcard, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-        self.dealer = Some(dhand);
-
-        if upcard.is_ace() {
-            self.rumble = Some(Rumble::new(
-                -0.1, 0.1, 0.05, 0.02, 200.0, 300.0, 500.0, 700.0, 2.0, upcard,
-            ));
-        }
-
-        self.choice = None;
-        self.outcomes.clear();
+        self.hands.push(AnimatedHand::default());
+        self.update_current_hand(hand);
         self.current_hand += 1;
-        self.hand_updated = true;
-        self.first_decision = true;
+
+        self.update_upcard(upcard);
+        self.choice = None;
     }
 
     fn decide(&mut self, hand: &Hand, _upcard: Card) -> Option<Decision> {
-        let res = self.choice;
-
         if self.first_decision {
             self.first_decision = false;
             self.current_hand = 0;
         }
 
-        if !hand.dirty() && !self.hand_updated {
+        self.update_current_hand(hand);
+
+        let res = self.choice;
+
+        // Split requires creating a second animated hand
+        if res.is_some_and(|d| d == Decision::Split) && self.rules.can_split(hand) {
+            let (h1, h2) = self.hands[self.current_hand].split_anim().unwrap();
+            self.hands[self.current_hand] = h1;
+            self.hands.insert(self.current_hand + 1, h2);
+        }
+
+        if self.is_last_decision(hand, res) || self.last_was_double {
             self.current_hand += 1;
-            self.hand_updated = true;
-        }
-
-        self.update_hand(hand);
-
-        // We either have to update this hand or the next
-        if res.is_some() || hand.blackjack() {
-            self.hand_updated = false;
-        }
-
-        // Split requires hand clearing
-        // This will glitch de-sync if the split is against the rules
-        if hand.is_pair()
-            && hand.split_level() < MAX_SPLIT_LEVEL
-            && res.is_some_and(|d| d == Decision::Split)
-        {
-            self.hands[self.current_hand] = AnimatedHand::default();
-            self.hands
-                .insert(self.current_hand + 1, AnimatedHand::default());
         }
 
         self.choice = None;
-        if hand.blackjack() || hand.busted() {
+        self.last_was_double =
+            res.is_some_and(|d| d == Decision::Double) && self.rules.can_double(hand);
+
+        if hand.blackjack() || hand.busted() || self.rules.must_stand(hand) {
             Some(Decision::Stand)
         } else {
             res
@@ -357,24 +410,18 @@ impl Strategy for Player {
     }
 
     fn process(&mut self, hands: &[Hand], dealer: &Hand, outcomes: &[Outcome]) {
-        for (chand, hand) in self.hands.iter_mut().zip(hands.iter()) {
-            let clen = chand.len();
-            for card in hand.into_iter().skip(clen) {
-                chand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-            }
+        self.current_hand = 0;
+        for hand in hands {
+            self.update_current_hand(hand);
+            self.current_hand += 1;
         }
 
-        let dhand = self.dealer.as_mut().unwrap();
-        for card in dealer.into_iter().skip(1) {
-            dhand.insert(card, vec2(8.0, -12.0), self.num_spins, self.anim_duration);
-        }
+        self.update_dealer_hand(dealer);
 
         self.choice = None;
-        self.rumble = None;
         self.outcomes = outcomes.to_vec();
         self.shuffled = false;
         self.current_hand = 0;
-        self.hand_updated = true;
     }
 
     fn shoe_shuffled(&mut self) {
@@ -390,13 +437,18 @@ impl Player {
 
 fn main() {
     let args = Args::parse();
-    let rules =
-        shoo::strategy::Rules::pennsylvania(args.num_decks, args.penetration, MAX_SPLIT_LEVEL, 4);
+    let rules = shoo::strategy::Rules::pennsylvania(
+        args.num_decks,
+        args.penetration,
+        args.max_split_level,
+        args.amount_hands,
+    );
     let bankroll = Bet::from(args.bankroll);
     let player = Player::new(
         bankroll.clone(),
         Bet::from(args.wager),
         args.amount_hands,
+        rules.clone(),
         args.duration,
         args.rotations,
     );
