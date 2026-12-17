@@ -262,7 +262,7 @@ impl Redrawable for Player {
             );
         let shuffled_pos = pos
             + vec2(
-                0.25 * self.table_width * scale,
+                0.35 * self.table_width * scale,
                 -0.25 * self.table_height * scale,
             );
 
@@ -351,7 +351,7 @@ impl Redrawable for Player {
             help_pos,
             rotation,
             font_size,
-            font_scale,
+            font_scale * 0.7,
             GOLD_COLOR,
         ));
 
@@ -466,7 +466,7 @@ fn main() {
         ..Default::default()
     };
 
-    let width = (2 + args.amount_hands) as f32 * 200.0;
+    let width = (2 + args.amount_hands.max(2)) as f32 * 200.0;
     macroquad::Window::from_config(conf, async move {
         request_new_screen_size(args.scale * width, args.scale * 600.0);
 
