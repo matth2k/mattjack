@@ -298,7 +298,7 @@ impl Redrawable for Player {
             if i == self.current_hand && self.outcomes.is_empty() {
                 res.push(Triangle::new(
                     tick_pos - i as f32 * hand_offset,
-                    15.0,
+                    0.5 * scale,
                     0.0,
                     GOLD_COLOR,
                 ));
