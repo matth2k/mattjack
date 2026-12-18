@@ -247,13 +247,14 @@ impl Redrawable for Player {
         let mut res = DrawVec::new();
         res.push(Anchor::new(pos.x, pos.y));
 
-        let hand_sep = (scale * self.table_width) / (self.wager.len() + 1) as f32;
+        let num_hands = (self.hands.len() + 1) as f32;
+        let hand_sep = (scale * self.table_width) / num_hands;
         let hand_offset = vec2(hand_sep, 0.0);
 
         let hand_pos = pos
-            + vec2(0.0, 0.3 * self.table_height * scale)
-            + ((self.wager.len() as f32 / 2.0) - 0.5) * hand_offset;
-        let dealer_pos = pos + vec2(0.0, -0.2 * self.table_height * scale);
+            + vec2(0.0, 0.31 * self.table_height * scale)
+            + ((num_hands / 2.0) - 1.0) * hand_offset;
+        let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
         let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
         let bankroll_pos = pos
             + vec2(
@@ -275,7 +276,7 @@ impl Redrawable for Player {
         let outcome_pos = shuffled_pos + newline_offset;
 
         // Card text positions
-        let val_pos = hand_pos + vec2(1.25 * unit, 0.5 * unit);
+        let val_pos = hand_pos + vec2(1.15 * unit, 0.5 * unit);
         let tick_pos = hand_pos + vec2(0.0, -1.5 * unit);
         let font_size = 30;
 
@@ -342,7 +343,7 @@ impl Redrawable for Player {
             bankroll_pos,
             rotation,
             font_size,
-            font_scale,
+            font_scale * 0.9,
             GOLD_COLOR,
         ));
 
