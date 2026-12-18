@@ -107,7 +107,7 @@ impl std::fmt::Display for Player {
 }
 
 impl Player {
-    const DEAL_DISTANCE: Vec2 = vec2(8.0, -12.0);
+    const DEAL_DISTANCE: Vec2 = vec2(8.0, -13.5);
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
     const RUMBLE_DURATION: f32 = 2.0;
@@ -221,8 +221,13 @@ impl Player {
 
 impl Animate for Player {
     fn step(&mut self, dt: f32) {
+        // Each hand should block on the last
+        let mut fin = true;
         for hand in self.hands.iter_mut() {
-            hand.step(dt);
+            if fin {
+                hand.step(dt);
+            }
+            fin = hand.finished();
         }
         if let Some(dealer) = &mut self.dealer {
             dealer.step(dt);
