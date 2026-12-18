@@ -108,6 +108,8 @@ struct Player {
     last_was_double: bool,
     /// The deck was just shuffled
     shuffled: bool,
+    /// Time since last decision
+    time_since_decision: f32,
 }
 
 impl std::fmt::Display for Player {
@@ -121,6 +123,7 @@ impl Player {
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
     const RUMBLE_DURATION: f32 = 2.0;
+    const MIN_WAIT_TIME: f32 = 0.3;
 
     fn new(
         bankroll: Bet,
@@ -155,6 +158,7 @@ impl Player {
             first_decision: true,
             last_was_double: false,
             shuffled: false,
+            time_since_decision: 0.0,
         }
     }
 
@@ -251,6 +255,7 @@ impl Animate for Player {
         if let Some(rumble) = &mut self.rumble {
             rumble.step(dt);
         }
+        self.time_since_decision += dt;
     }
 
     fn finished(&self) -> bool {
@@ -298,6 +303,12 @@ impl Redrawable for Player {
         let tick_pos = hand_pos + vec2(0.0, -1.5 * unit);
         let font_size = 30;
 
+        if let Some(dealer) = &self.rumble {
+            res.push(dealer.render(dealer_pos, card_scale, rotation));
+        } else if let Some(dealer) = &self.dealer {
+            res.push(dealer.render(dealer_pos, card_scale, rotation));
+        }
+
         for (i, hand) in self.hands.iter().enumerate() {
             let cpos = hand_pos - i as f32 * hand_offset;
             let arc_height = vec2(
@@ -341,12 +352,6 @@ impl Redrawable for Player {
                     GOLD_COLOR,
                 ));
             }
-        }
-
-        if let Some(dealer) = &self.rumble {
-            res.push(dealer.render(dealer_pos, card_scale, rotation));
-        } else if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(dealer_pos, card_scale, rotation));
         }
 
         if self.shuffled {
@@ -416,6 +421,7 @@ impl Strategy for Player {
         self.update_current_hand(hand);
 
         let res = if self.finished()
+            && self.time_since_decision >= Self::MIN_WAIT_TIME
             && let Some(s) = &mut self.bot
         {
             let d = s.decide(hand, upcard);
@@ -440,6 +446,10 @@ impl Strategy for Player {
         self.last_was_double =
             res.is_some_and(|d| d == Decision::Double) && self.rules.can_double(hand);
 
+        if res.is_some() {
+            self.time_since_decision = 0.0;
+        }
+
         if hand.blackjack() || hand.busted() || self.rules.must_stand(hand) {
             Some(Decision::Stand)
         } else {
@@ -460,6 +470,7 @@ impl Strategy for Player {
         self.outcomes = outcomes.to_vec();
         self.shuffled = false;
         self.current_hand = 0;
+        self.time_since_decision = 0.0;
     }
 
     fn shoe_shuffled(&mut self) {
@@ -521,7 +532,11 @@ fn main() {
                 draw_fps();
             }
 
-            if (is_key_pressed(KeyCode::Space) || args.continuous) && !sim.hand_in_progress() {
+            if (is_key_pressed(KeyCode::Space)
+                || (args.continuous
+                    && sim.get_strategy(0).time_since_decision >= Player::MIN_WAIT_TIME * 6.0))
+                && !sim.hand_in_progress()
+            {
                 sim.get_strategy_mut(0).outcomes.clear();
                 sim.get_strategy_mut(0).choice = None;
                 sim.deal_hand();
