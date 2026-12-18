@@ -221,13 +221,13 @@ impl Player {
 
 impl Animate for Player {
     fn step(&mut self, dt: f32) {
-        // Each hand should block on the last
+        // Each hand should block on the priors
         let mut fin = true;
         for hand in self.hands.iter_mut() {
             if fin {
                 hand.step(dt);
             }
-            fin = hand.finished();
+            fin &= hand.finished();
         }
         if let Some(dealer) = &mut self.dealer {
             dealer.step(dt);

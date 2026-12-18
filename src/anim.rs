@@ -133,6 +133,7 @@ impl<T: Animate> Animate for Flick<T> {
             self.cur_pos += direction * self.velocity_pos * dt;
         } else {
             self.cur_pos = self.end_pos;
+            self.velocity_pos = 0.0;
         }
 
         if !self.finished_rotating() {
@@ -140,6 +141,7 @@ impl<T: Animate> Animate for Flick<T> {
             self.cur_rotation += self.velocity_rotation * dt;
         } else {
             self.cur_rotation = self.end_rotation;
+            self.velocity_rotation = 0.0;
         }
     }
 
