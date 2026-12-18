@@ -26,12 +26,12 @@ struct Args {
     #[arg(short, long, default_value_t = 2)]
     max_split_level: usize,
 
-    /// The number of hands to play at once (1-4)
+    /// The number of hands to play at once (1-6)
     #[arg(short, long, default_value_t = 1)]
     amount_hands: usize,
 
     /// The deck penetration to use in the shoe (0.0-1.0)
-    #[arg(short, long, default_value_t = 0.7)]
+    #[arg(short, long, default_value_t = 0.65)]
     penetration: f32,
 
     /// The initial bankroll to use for the player
