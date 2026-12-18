@@ -240,7 +240,7 @@ impl Animate for Player {
         // Each hand should block on the priors
         let mut fin = true;
         for hand in self.hands.iter_mut() {
-            if fin {
+            if fin || hand.finished() {
                 hand.step(dt);
             }
             fin &= hand.finished();
@@ -419,10 +419,7 @@ impl Strategy for Player {
             && let Some(s) = &mut self.bot
         {
             let d = s.decide(hand, upcard);
-            eprintln!(
-                "Bot decision for hand {} with upcard {}: {:?}",
-                hand, upcard, d
-            );
+            eprintln!("{:?}\t\tUpcard:\t{}\t{}", d.unwrap(), upcard, hand);
             d
         } else {
             self.choice
