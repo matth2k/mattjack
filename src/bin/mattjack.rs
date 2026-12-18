@@ -3,7 +3,7 @@ use macroquad::prelude::*;
 use mattjack::anim::{Animate, Rumble};
 use mattjack::graphics::{Anchor, DrawVec, Text, Triangle};
 use mattjack::{AnimatedHand, Draw, Redrawable};
-use shoo::strategy::{Decision, Rules, Simulator, Strategy};
+use shoo::strategy::{Decision, PABasicStrategy, Rules, Simulator, Strategy};
 use shoo::{Bet, Card, Hand, table::Outcome};
 use std::f32;
 
@@ -57,6 +57,14 @@ struct Args {
     /// Draw the fps count
     #[arg(short, long, default_value_t = false)]
     fps: bool,
+
+    /// Test perfect basic strategy
+    #[arg(short, long, default_value_t = false)]
+    test: bool,
+
+    /// Deal the next hand without any user input
+    #[arg(short, long, default_value_t = false)]
+    continuous: bool,
 }
 
 /// The drawing state of a player in the game
@@ -69,6 +77,8 @@ struct Player {
     bankroll: usize,
     /// The current bet amount for the player
     wager: Vec<Bet>,
+    /// Use a bot to play the game instead of manual input
+    bot: Option<Box<dyn Strategy>>,
     /// Animation/gui parameters
     /// Animation time duration,
     card_anim_duration: f32,
@@ -119,11 +129,19 @@ impl Player {
         rules: Rules,
         card_anim_duration: f32,
         card_num_spins: usize,
+        use_bot: bool,
     ) -> Self {
+        let bot: Option<Box<dyn Strategy>> = if use_bot {
+            Some(Box::new(PABasicStrategy::new(Vec::new())))
+        } else {
+            None
+        };
+
         Self {
             rules,
             bankroll: bankroll.units(),
             wager: vec![bet_per_hand; num_hands],
+            bot,
             card_anim_duration,
             card_num_spins,
             table_width: (num_hands + 2) as f32 * 200.0,
@@ -200,13 +218,11 @@ impl Player {
             return true;
         }
 
-        if let Some(d) = decision
-            && matches!(d, Decision::Stand | Decision::Surrender)
-        {
+        if decision == Some(Decision::Stand) {
             return true;
         }
 
-        false
+        decision == Some(Decision::Surrender) && self.rules.can_surrender(hand)
     }
 
     fn outcome_color_txt(outcome: Outcome) -> (Color, String) {
@@ -391,7 +407,7 @@ impl Strategy for Player {
         self.choice = None;
     }
 
-    fn decide(&mut self, hand: &Hand, _upcard: Card) -> Option<Decision> {
+    fn decide(&mut self, hand: &Hand, upcard: Card) -> Option<Decision> {
         if self.first_decision {
             self.first_decision = false;
             self.current_hand = 0;
@@ -399,7 +415,18 @@ impl Strategy for Player {
 
         self.update_current_hand(hand);
 
-        let res = self.choice;
+        let res = if self.finished()
+            && let Some(s) = &mut self.bot
+        {
+            let d = s.decide(hand, upcard);
+            eprintln!(
+                "Bot decision for hand {} with upcard {}: {:?}",
+                hand, upcard, d
+            );
+            d
+        } else {
+            self.choice
+        };
 
         // Split requires creating a second animated hand
         if res.is_some_and(|d| d == Decision::Split) && self.rules.can_split(hand) {
@@ -465,6 +492,7 @@ fn main() {
         rules.clone(),
         args.duration,
         args.rotations,
+        args.test,
     );
     let mut sim = Simulator::new(player, bankroll, rules);
 
@@ -496,7 +524,7 @@ fn main() {
                 draw_fps();
             }
 
-            if is_key_pressed(KeyCode::Space) && !sim.hand_in_progress() {
+            if (is_key_pressed(KeyCode::Space) || args.continuous) && !sim.hand_in_progress() {
                 sim.get_strategy_mut(0).outcomes.clear();
                 sim.get_strategy_mut(0).choice = None;
                 sim.deal_hand();
