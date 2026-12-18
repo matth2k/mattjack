@@ -38,7 +38,12 @@ impl Redrawable for Card {
         ));
 
         let rank = self.rank().to_string();
-        let suit = self.suit().to_string();
+        let suit = match self.suit() {
+            Suit::Heart => "♥".to_string(),
+            Suit::Diamond => "♦".to_string(),
+            Suit::Spade => "♠".to_string(),
+            Suit::Club => "♣".to_string(),
+        };
         let font_color = match self.suit() {
             Suit::Heart | Suit::Diamond => RED,
             Suit::Spade | Suit::Club => BLACK,
