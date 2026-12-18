@@ -263,14 +263,14 @@ impl Redrawable for Player {
             );
         let shuffled_pos = pos
             + vec2(
-                0.35 * self.table_width * scale,
-                -0.25 * self.table_height * scale,
+                0.25 * self.table_width * scale,
+                -0.35 * self.table_height * scale,
             );
 
         // Scale relative to cards
         let font_scale = 0.9 * scale;
-        let scale = 37.0 * scale;
-        let unit = 2.5 * scale;
+        let card_scale = 37.0 * scale;
+        let unit = 2.5 * card_scale;
 
         let newline_offset = vec2(0.0, 0.3 * unit);
         let outcome_pos = shuffled_pos + newline_offset;
@@ -281,14 +281,19 @@ impl Redrawable for Player {
         let font_size = 30;
 
         for (i, hand) in self.hands.iter().enumerate() {
-            res.push(hand.render(hand_pos - i as f32 * hand_offset, scale, rotation));
+            let cpos = hand_pos - i as f32 * hand_offset;
+            let arc_height = vec2(
+                0.0,
+                -0.0005 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
+            );
+            res.push(hand.render(cpos + arc_height, card_scale, rotation));
             let val_txt = match hand.value() {
                 Some(val) => format!("{}", val),
                 None => "Busted!".to_string(),
             };
             let text = Text::new(
                 val_txt,
-                val_pos - i as f32 * hand_offset,
+                val_pos - i as f32 * hand_offset + arc_height,
                 rotation,
                 font_size,
                 font_scale * 0.8,
@@ -298,8 +303,8 @@ impl Redrawable for Player {
 
             if i == self.current_hand && self.outcomes.is_empty() {
                 res.push(Triangle::new(
-                    tick_pos - i as f32 * hand_offset,
-                    0.5 * scale,
+                    tick_pos - i as f32 * hand_offset + arc_height,
+                    0.5 * card_scale,
                     0.0,
                     GOLD_COLOR,
                 ));
@@ -307,9 +312,9 @@ impl Redrawable for Player {
         }
 
         if let Some(dealer) = &self.rumble {
-            res.push(dealer.render(dealer_pos, scale, rotation));
+            res.push(dealer.render(dealer_pos, card_scale, rotation));
         } else if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(dealer_pos, scale, rotation));
+            res.push(dealer.render(dealer_pos, card_scale, rotation));
         }
 
         for (i, outcome) in self.outcomes.iter().enumerate() {
