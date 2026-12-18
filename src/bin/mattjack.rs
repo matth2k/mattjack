@@ -263,22 +263,19 @@ impl Redrawable for Player {
         let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
         let bankroll_pos = pos
             + vec2(
-                -0.4 * self.table_width * scale,
+                -0.4 * self.table_height * scale,
                 -0.4 * self.table_height * scale,
             );
-        let shuffled_pos = pos
+        let shuffled_pos = dealer_pos
             + vec2(
-                0.25 * self.table_width * scale,
-                -0.35 * self.table_height * scale,
+                0.35 * self.table_height * scale,
+                -0.15 * self.table_height * scale,
             );
 
         // Scale relative to cards
         let font_scale = 0.9 * scale;
         let card_scale = 37.0 * scale;
         let unit = 2.5 * card_scale;
-
-        let newline_offset = vec2(0.0, 0.3 * unit);
-        let outcome_pos = shuffled_pos + newline_offset;
 
         // Card text positions
         let val_pos = hand_pos + vec2(1.15 * unit, 0.5 * unit);
@@ -296,15 +293,29 @@ impl Redrawable for Player {
                 Some(val) => format!("{}", val),
                 None => "Busted!".to_string(),
             };
-            let text = Text::new(
-                val_txt,
-                val_pos - i as f32 * hand_offset + arc_height,
-                rotation,
-                font_size,
-                font_scale * 0.8,
-                GOLD_COLOR,
-            );
-            res.push(text);
+
+            if let Some(&outcome) = self.outcomes.get(i) {
+                let (color, text) = Self::outcome_color_txt(outcome);
+                let text = Text::new(
+                    text,
+                    val_pos - i as f32 * hand_offset + arc_height,
+                    rotation,
+                    font_size,
+                    font_scale * 0.8,
+                    color,
+                );
+                res.push(text);
+            } else if hand.finished() {
+                let text = Text::new(
+                    val_txt,
+                    val_pos - i as f32 * hand_offset + arc_height,
+                    rotation,
+                    font_size,
+                    font_scale * 0.8,
+                    GOLD_COLOR,
+                );
+                res.push(text);
+            }
 
             if i == self.current_hand && self.outcomes.is_empty() {
                 res.push(Triangle::new(
@@ -320,20 +331,6 @@ impl Redrawable for Player {
             res.push(dealer.render(dealer_pos, card_scale, rotation));
         } else if let Some(dealer) = &self.dealer {
             res.push(dealer.render(dealer_pos, card_scale, rotation));
-        }
-
-        for (i, outcome) in self.outcomes.iter().enumerate() {
-            let (color, text) = Self::outcome_color_txt(*outcome);
-
-            let text = Text::new(
-                text,
-                outcome_pos + i as f32 * newline_offset,
-                rotation,
-                font_size,
-                font_scale,
-                color,
-            );
-            res.push(text);
         }
 
         if self.shuffled {
