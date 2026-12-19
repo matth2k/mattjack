@@ -3,3 +3,40 @@
 `cargo install mattjack`
 
 ![screenshot](screenshot.png)
+
+```
+Matt2k Blackjack
+
+Usage: mattjack.exe [OPTIONS]
+
+Options:
+  -n, --num-decks <NUM_DECKS>
+          The number of decks to use in the shoe [default: 2]
+  -m, --max-split-level <MAX_SPLIT_LEVEL>
+          The max level of hand splitting [default: 2]
+  -a, --amount-hands <AMOUNT_HANDS>
+          The number of hands to play at once (1-6) [default: 1]
+  -p, --penetration <PENETRATION>
+          The deck penetration to use in the shoe (0.0-1.0) [default: 0.65]
+  -b, --bankroll <BANKROLL>
+          The initial bankroll to use for the player [default: 1000]
+  -w, --wager <WAGER>
+          The bet amount for each hand [default: 10]
+  -s, --scale <SCALE>
+          The resolution scale of the game [default: 1]
+  -d, --duration <DURATION>
+          The animation duration for card movements [default: 0.45]
+  -r, --rotations <ROTATIONS>
+          The number of times a card is spun [default: 2]
+  -f, --fps
+          Draw the fps count
+  -t, --test
+          Test perfect basic strategy
+  -c, --continuous
+          Deal the next hand without any user input
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+  ```
+  
