@@ -514,6 +514,9 @@ impl Draw for BorderedRoundedRectangle {
 
     fn color(&mut self, color: Color) {
         self.inner.color(color);
+        let alpha = color.r;
+        let bc = BLACK.with_alpha(alpha);
+        self.border.color(bc);
     }
 
     fn scale(&mut self, factor: f32) {
@@ -628,5 +631,34 @@ impl Draw for Text {
                 font_scale_aspect: 1.0,
             },
         );
+    }
+}
+
+/// Draw the redrawable object with a drop shadow effect
+pub struct DropShadow<R: Redrawable> {
+    obj: R,
+    offset: Vec2,
+}
+
+impl<R: Redrawable> DropShadow<R> {
+    /// Create a new drop shadow for the given object with the given offset
+    pub fn new(obj: R, thickness: f32, angle: f32) -> Self {
+        let offset = Vec2::from_angle(angle) * thickness;
+        Self { obj, offset }
+    }
+}
+
+impl<R: Redrawable> Redrawable for DropShadow<R> {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        let mut res = DrawVec::new();
+
+        let color = Color::from_rgba(0, 0, 0, 128);
+        let mut shadow = self.obj.render(pos + self.offset * scale, scale, rotation);
+        shadow.color(color);
+        res.push(shadow);
+
+        res.push(self.obj.render(pos, scale, rotation));
+
+        Box::new(res)
     }
 }
