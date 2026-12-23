@@ -4,6 +4,8 @@
 
 ![screenshot](screenshot.png)
 
+Don't know how to play? Let the computer play for you: `mattjack -tc -a 5`
+
 ```
 Matt2k Blackjack
 
@@ -38,5 +40,4 @@ Options:
           Print help
   -V, --version
           Print version
-  ```
-  
+```
