@@ -1,7 +1,7 @@
 use clap::Parser;
 use macroquad::prelude::*;
 use mattjack::anim::{Animate, Rumble};
-use mattjack::graphics::{Anchor, DrawVec, Text, Triangle};
+use mattjack::graphics::{Anchor, Layer, Text, Triangle};
 use mattjack::{AnimatedHand, Draw, Redrawable};
 use shoo::{Bet, Card, Hand, table::Outcome};
 use shoo::{Decision, PABasicStrategy, Rules, Simulator, Strategy};
@@ -274,7 +274,7 @@ impl Animate for Player {
 
 impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
-        let mut res = DrawVec::new();
+        let mut res = Layer::new();
         res.push(Anchor::new(pos.x, pos.y));
 
         let num_hands = (self.hands.len() + 1) as f32;

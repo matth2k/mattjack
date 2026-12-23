@@ -11,7 +11,7 @@ pub mod graphics;
 pub use graphics::{Draw, Redrawable};
 
 use anim::{Animate, Flick};
-use graphics::{BorderedRoundedRectangle, DrawVec, Text};
+use graphics::{BorderedRoundedRectangle, Layer, Text};
 use macroquad::prelude::*;
 use shoo::{Card, Hand, Suit};
 use std::f32;
@@ -25,7 +25,7 @@ impl Redrawable for Card {
         let h = 3.5 * scale;
         let m = 0.1 * scale;
         let r = 0.125 * scale;
-        let mut res = DrawVec::new();
+        let mut res = Layer::new();
 
         res.push(BorderedRoundedRectangle::new(
             pos.x,
@@ -67,7 +67,7 @@ impl Animate for Card {}
 
 impl Redrawable for Hand {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
-        let mut res = DrawVec::new();
+        let mut res = Layer::new();
         let increment = vec2(1.0, -1.0) * scale;
         for (i, card) in self.into_iter().enumerate() {
             res.push(card.render(pos + increment * i as f32, scale, 0.0));
@@ -90,7 +90,7 @@ pub struct AnimatedHand {
 
 impl Redrawable for AnimatedHand {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
-        let mut res = DrawVec::new();
+        let mut res = Layer::new();
         let increment = vec2(1.0, -1.0) * scale;
         let hand = &self.hand;
         for (i, card) in hand.into_iter().enumerate() {

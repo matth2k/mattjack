@@ -59,21 +59,21 @@ impl Draw for Box<dyn Draw> {
 }
 
 /// A group of objects anchored to the center of the first object inserted.
-pub struct DrawVec {
+pub struct Layer {
     vec: Vec<Box<dyn Draw>>,
-    /// Offset relative to the last inserted element
+    /// Offset relative to the first inserted element
     offsets: Vec<Vec2>,
     init: Vec2,
 }
 
-impl Default for DrawVec {
+impl Default for Layer {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl DrawVec {
-    /// Create a new DrawVec
+impl Layer {
+    /// Create a new empty Layer
     pub fn new() -> Self {
         Self {
             vec: Vec::new(),
@@ -82,7 +82,7 @@ impl DrawVec {
         }
     }
 
-    /// Push a new item into the DrawVec
+    /// Push a new item into the Layer
     pub fn push<T: Draw + 'static>(&mut self, item: T) {
         if self.vec.is_empty() {
             self.offsets.push(Vec2::ZERO);
@@ -95,9 +95,19 @@ impl DrawVec {
 
         self.vec.push(Box::new(item));
     }
+
+    /// Return the number of items in the Layer
+    pub fn len(&self) -> usize {
+        self.vec.len()
+    }
+
+    /// Returns true if the Layer is empty
+    pub fn is_empty(&self) -> bool {
+        self.vec.is_empty()
+    }
 }
 
-impl Draw for DrawVec {
+impl Draw for Layer {
     fn center(&self) -> Vec2 {
         // TODO(matth2k): calculate a bounding box
         self.init
@@ -631,34 +641,5 @@ impl Draw for Text {
                 font_scale_aspect: 1.0,
             },
         );
-    }
-}
-
-/// Draw the redrawable object with a drop shadow effect
-pub struct DropShadow<R: Redrawable> {
-    obj: R,
-    offset: Vec2,
-}
-
-impl<R: Redrawable> DropShadow<R> {
-    /// Create a new drop shadow for the given object with the given offset
-    pub fn new(obj: R, thickness: f32, angle: f32) -> Self {
-        let offset = Vec2::from_angle(angle) * thickness;
-        Self { obj, offset }
-    }
-}
-
-impl<R: Redrawable> Redrawable for DropShadow<R> {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
-        let mut res = DrawVec::new();
-
-        let color = Color::from_rgba(0, 0, 0, 128);
-        let mut shadow = self.obj.render(pos + self.offset * scale, scale, rotation);
-        shadow.color(color);
-        res.push(shadow);
-
-        res.push(self.obj.render(pos, scale, rotation));
-
-        Box::new(res)
     }
 }
