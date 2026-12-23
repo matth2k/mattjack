@@ -58,6 +58,10 @@ struct Args {
     #[arg(short, long, default_value_t = false)]
     fps: bool,
 
+    /// Number of MSAA samples
+    #[arg(short = 'j', long, default_value_t = 4)]
+    msaa_samples: usize,
+
     /// Test perfect basic strategy
     #[arg(short, long, default_value_t = false)]
     test: bool,
@@ -506,7 +510,7 @@ fn main() {
 
     let conf = Conf {
         window_title: "Matt2k Blackjack".to_string(),
-        sample_count: 4,
+        sample_count: args.msaa_samples as i32,
         ..Default::default()
     };
 
