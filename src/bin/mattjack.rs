@@ -3,8 +3,8 @@ use macroquad::prelude::*;
 use mattjack::anim::{Animate, Rumble};
 use mattjack::graphics::{Anchor, DrawVec, Text, Triangle};
 use mattjack::{AnimatedHand, Draw, Redrawable};
-use shoo::strategy::{Decision, PABasicStrategy, Rules, Simulator, Strategy};
 use shoo::{Bet, Card, Hand, table::Outcome};
+use shoo::{Decision, PABasicStrategy, Rules, Simulator, Strategy};
 use std::f32;
 
 const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
@@ -490,7 +490,7 @@ impl Player {
 
 fn main() {
     let args = Args::parse();
-    let rules = shoo::strategy::Rules::pennsylvania(
+    let rules = shoo::Rules::pennsylvania(
         args.num_decks,
         args.penetration,
         args.max_split_level,
