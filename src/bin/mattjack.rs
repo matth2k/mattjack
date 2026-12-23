@@ -1,4 +1,5 @@
 use clap::Parser;
+use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
 use mattjack::{Draw, Redrawable, anim::Animate};
@@ -69,6 +70,11 @@ fn get_window_conf(msaa_samples: usize) -> Conf {
     Conf {
         window_title: "Matt2k Blackjack".to_string(),
         sample_count: msaa_samples as i32,
+        icon: Some(Icon {
+            small: include_bytes!("../../assets/icon-16.rgba").to_owned(),
+            medium: include_bytes!("../../assets/icon-32.rgba").to_owned(),
+            big: include_bytes!("../../assets/icon-64.rgba").to_owned(),
+        }),
         ..Default::default()
     }
 }
