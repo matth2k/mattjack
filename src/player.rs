@@ -62,125 +62,43 @@ impl std::fmt::Display for Player {
     }
 }
 
+impl Animate for Player {
+    fn step_anim(&mut self, dt: f32) {
+        // Each hand should block on the priors
+        let mut fin = true;
+        for hand in self.hands.iter_mut() {
+            if fin || hand.finished_anim() {
+                hand.step_anim(dt);
+            }
+            fin &= hand.finished_anim();
+        }
+        if let Some(dealer) = &mut self.dealer {
+            dealer.step_anim(dt);
+        }
+        if let Some(rumble) = &mut self.rumble {
+            rumble.step_anim(dt);
+        }
+        self.time_since_decision += dt;
+    }
+
+    fn finished_anim(&self) -> bool {
+        let hand_fin = self.hands.iter().all(|hand| hand.finished_anim());
+        let dealer_fin = match &self.dealer {
+            Some(dealer) => dealer.finished_anim(),
+            None => true,
+        };
+        hand_fin && dealer_fin
+    }
+}
+
 impl Player {
     const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
     const GOLD_COLOR: Color = Color::from_rgba(212, 175, 55, 255);
+
     const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double    F: Split";
 
-    const DEAL_DISTANCE: Vec2 = vec2(8.0, -14.0);
-    const RUMBLE_MAGNITUDE: f32 = 0.1;
-    const RUMBLE_FREQ: f32 = 200.0;
-    const RUMBLE_DURATION: f32 = 2.0;
     const CARD_SCALE: f32 = 37.0;
     const FONT_SCALE: f32 = 0.9;
-
-    /// Minimum time to wait before consuming bot/computer decisions
-    pub const MIN_WAIT_TIME: f32 = 0.3;
-
-    /// Create a new Blackjack player with the given parameters
-    pub fn new(
-        bankroll: usize,
-        bet_per_hand: Bet,
-        num_hands: usize,
-        rules: Rules,
-        card_anim_duration: f32,
-        card_num_spins: usize,
-        use_bot: bool,
-    ) -> Self {
-        let bot: Option<Box<dyn Strategy>> = if use_bot {
-            Some(Box::new(PABasicStrategy::new(Vec::new())))
-        } else {
-            None
-        };
-
-        Self {
-            rules,
-            bankroll,
-            wager: vec![bet_per_hand; num_hands],
-            bot,
-            card_anim_duration,
-            card_num_spins,
-            table_width: (num_hands + 2) as f32 * 200.0,
-            table_height: 600.0,
-            hands: Vec::new(),
-            dealer: None,
-            rumble: None,
-            choice: None,
-            outcomes: Vec::new(),
-            current_hand: 0,
-            first_decision: true,
-            last_was_double: false,
-            shuffled: false,
-            time_since_decision: 0.0,
-        }
-    }
-
-    /// Update the draw state of dealer hand
-    fn update_upcard(&mut self, upcard: Card) {
-        let mut dhand = AnimatedHand::default();
-        dhand.insert(
-            upcard,
-            Self::DEAL_DISTANCE,
-            self.card_num_spins,
-            self.card_anim_duration,
-        );
-        self.dealer = Some(dhand);
-
-        if upcard.is_ace() {
-            self.rumble = Some(Rumble::new(
-                -Self::RUMBLE_MAGNITUDE,
-                Self::RUMBLE_MAGNITUDE,
-                Self::RUMBLE_MAGNITUDE / 4.0,
-                Self::RUMBLE_MAGNITUDE / 8.0,
-                Self::RUMBLE_FREQ,
-                Self::RUMBLE_FREQ * 1.5,
-                Self::RUMBLE_FREQ * 2.5,
-                Self::RUMBLE_FREQ * 3.5,
-                Self::RUMBLE_DURATION,
-                upcard,
-            ));
-        }
-    }
-
-    /// Update the draw state of dealer hand
-    fn update_dealer_hand(&mut self, hand: &Hand) {
-        let dhand = self.dealer.get_or_insert_default();
-        for card in hand.into_iter().skip(dhand.len()) {
-            dhand.insert(
-                card,
-                Self::DEAL_DISTANCE,
-                self.card_num_spins,
-                self.card_anim_duration,
-            );
-        }
-        self.rumble = None;
-    }
-
-    /// Update draw state of the current player hand
-    fn update_current_hand(&mut self, hand: &Hand) {
-        let chand: &mut AnimatedHand = &mut self.hands[self.current_hand];
-        for card in hand.into_iter().skip(chand.len()) {
-            chand.insert(
-                card,
-                Self::DEAL_DISTANCE,
-                self.card_num_spins,
-                self.card_anim_duration,
-            );
-        }
-    }
-
-    /// Returns true if this is the last decision
-    fn is_last_decision(&self, hand: &Hand, decision: Option<Decision>) -> bool {
-        if hand.blackjack() || hand.busted() || self.rules.must_stand(hand) {
-            return true;
-        }
-
-        if decision == Some(Decision::Stand) {
-            return true;
-        }
-
-        decision == Some(Decision::Surrender) && self.rules.can_surrender(hand)
-    }
 
     fn outcome_color_txt(outcome: Outcome) -> (Color, String) {
         match outcome {
@@ -322,35 +240,6 @@ impl Player {
     }
 }
 
-impl Animate for Player {
-    fn step_anim(&mut self, dt: f32) {
-        // Each hand should block on the priors
-        let mut fin = true;
-        for hand in self.hands.iter_mut() {
-            if fin || hand.finished_anim() {
-                hand.step_anim(dt);
-            }
-            fin &= hand.finished_anim();
-        }
-        if let Some(dealer) = &mut self.dealer {
-            dealer.step_anim(dt);
-        }
-        if let Some(rumble) = &mut self.rumble {
-            rumble.step_anim(dt);
-        }
-        self.time_since_decision += dt;
-    }
-
-    fn finished_anim(&self) -> bool {
-        let hand_fin = self.hands.iter().all(|hand| hand.finished_anim());
-        let dealer_fin = match &self.dealer {
-            Some(dealer) => dealer.finished_anim(),
-            None => true,
-        };
-        hand_fin && dealer_fin
-    }
-}
-
 impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = Layer::new();
@@ -359,6 +248,81 @@ impl Redrawable for Player {
         res.push(self.render_hand_layer(pos, scale, rotation));
         res.push(self.render_ui_layer(pos, scale, rotation));
         Box::new(res)
+    }
+}
+
+impl Player {
+    const DEAL_DISTANCE: Vec2 = vec2(8.0, -14.0);
+
+    const RUMBLE_MAGNITUDE: f32 = 0.1;
+    const RUMBLE_FREQ: f32 = 200.0;
+    const RUMBLE_DURATION: f32 = 2.0;
+
+    /// Update the redrawable state of dealer hand
+    fn update_upcard(&mut self, upcard: Card) {
+        let mut dhand = AnimatedHand::default();
+        dhand.insert(
+            upcard,
+            Self::DEAL_DISTANCE,
+            self.card_num_spins,
+            self.card_anim_duration,
+        );
+        self.dealer = Some(dhand);
+
+        if upcard.is_ace() {
+            self.rumble = Some(Rumble::new(
+                -Self::RUMBLE_MAGNITUDE,
+                Self::RUMBLE_MAGNITUDE,
+                Self::RUMBLE_MAGNITUDE / 4.0,
+                Self::RUMBLE_MAGNITUDE / 8.0,
+                Self::RUMBLE_FREQ,
+                Self::RUMBLE_FREQ * 1.5,
+                Self::RUMBLE_FREQ * 2.5,
+                Self::RUMBLE_FREQ * 3.5,
+                Self::RUMBLE_DURATION,
+                upcard,
+            ));
+        }
+    }
+
+    /// Update the redrawable state of dealer hand
+    fn update_dealer_hand(&mut self, hand: &Hand) {
+        let dhand = self.dealer.get_or_insert_default();
+        for card in hand.into_iter().skip(dhand.len()) {
+            dhand.insert(
+                card,
+                Self::DEAL_DISTANCE,
+                self.card_num_spins,
+                self.card_anim_duration,
+            );
+        }
+        self.rumble = None;
+    }
+
+    /// Update redrawable state of the current player hand
+    fn update_current_hand(&mut self, hand: &Hand) {
+        let chand: &mut AnimatedHand = &mut self.hands[self.current_hand];
+        for card in hand.into_iter().skip(chand.len()) {
+            chand.insert(
+                card,
+                Self::DEAL_DISTANCE,
+                self.card_num_spins,
+                self.card_anim_duration,
+            );
+        }
+    }
+
+    /// Returns true if this is the last decision
+    fn is_last_decision(&self, hand: &Hand, decision: Option<Decision>) -> bool {
+        if hand.blackjack() || hand.busted() || self.rules.must_stand(hand) {
+            return true;
+        }
+
+        if decision == Some(Decision::Stand) {
+            return true;
+        }
+
+        decision == Some(Decision::Surrender) && self.rules.can_surrender(hand)
     }
 }
 
@@ -453,6 +417,47 @@ impl Strategy for Player {
 }
 
 impl Player {
+    /// Minimum time to wait before consuming bot/computer decisions
+    pub const MIN_WAIT_TIME: f32 = 0.3;
+
+    /// Create a new Blackjack player with the given parameters
+    pub fn new(
+        bankroll: usize,
+        bet_per_hand: Bet,
+        num_hands: usize,
+        rules: Rules,
+        card_anim_duration: f32,
+        card_num_spins: usize,
+        use_bot: bool,
+    ) -> Self {
+        let bot: Option<Box<dyn Strategy>> = if use_bot {
+            Some(Box::new(PABasicStrategy::new(Vec::new())))
+        } else {
+            None
+        };
+
+        Self {
+            rules,
+            bankroll,
+            wager: vec![bet_per_hand; num_hands],
+            bot,
+            card_anim_duration,
+            card_num_spins,
+            table_width: (num_hands + 2) as f32 * 200.0,
+            table_height: 600.0,
+            hands: Vec::new(),
+            dealer: None,
+            rumble: None,
+            choice: None,
+            outcomes: Vec::new(),
+            current_hand: 0,
+            first_decision: true,
+            last_was_double: false,
+            shuffled: false,
+            time_since_decision: 0.0,
+        }
+    }
+
     /// Set the player's next decision
     fn set_decision(&mut self, decision: Decision) {
         self.choice = Some(decision);
