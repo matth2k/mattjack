@@ -13,7 +13,7 @@ pub use graphics::{Draw, Redrawable};
 pub use player::Player;
 
 use anim::{Animate, Flick};
-use graphics::{BorderedRoundedRectangle, Layer, Quad, StyledText, Text};
+use graphics::{Anchor, BorderedRoundedRectangle, DropShadow, Layer, Quad, StyledText, Text};
 use macroquad::prelude::*;
 use shoo::{Card, Hand, Suit};
 use std::f32;
@@ -28,16 +28,12 @@ impl Redrawable for Card {
         let m = 0.1 * scale;
         let r = 0.125 * scale;
         let mut res = Layer::new();
+        res.push(Anchor::new(pos.x, pos.y));
 
-        res.push(BorderedRoundedRectangle::new(
-            pos.x,
-            pos.y,
-            w,
-            h,
-            r,
-            0.0,
-            PAPER_COLOR,
-        ));
+        let brr = BorderedRoundedRectangle::new(pos.x, pos.y, w, h, r, 0.0, PAPER_COLOR);
+        let shadow = DropShadow::new(scale / 3.0, BLACK, 0.8);
+        res.push(shadow.apply(&brr));
+        res.push(brr);
 
         let rank = self.rank().to_string();
         let suit = match self.suit() {

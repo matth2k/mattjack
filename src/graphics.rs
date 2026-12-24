@@ -1019,3 +1019,65 @@ where
         Box::new(res)
     }
 }
+
+/// A drop shadow effect for a drawable
+pub struct DropShadow {
+    samples: usize,
+    softness: f32,
+    color: Color,
+    alpha: f32,
+}
+
+impl DropShadow {
+    /// Create a new drop shadow effect with the given softness and color.
+    /// The softness parameter controls how far the shadow extends from the object.
+    /// Roughly, softness == scale is good.
+    pub fn new(softness: f32, color: Color, alpha: f32) -> Self {
+        Self {
+            samples: 128,
+            softness,
+            color: color.with_alpha(1.0),
+            alpha,
+        }
+    }
+}
+
+impl DropShadow {
+    /// Apply the drop shadow effect to a drawable
+    pub fn apply(&self, drawable: &dyn SDF) -> impl Draw + 'static {
+        let mut layer = Layer::new();
+        let draw_center = drawable.center();
+        layer.push(Anchor::new(draw_center.x, draw_center.y));
+
+        let (top_left, bottom_right) = drawable.bounding_box();
+        let (top_left, bottom_right) = (
+            top_left - vec2(self.softness, self.softness),
+            bottom_right + vec2(self.softness, self.softness),
+        );
+
+        let step_x = (bottom_right - top_left).x / self.samples as f32;
+        let step_y = (bottom_right - top_left).y / self.samples as f32;
+
+        for i in 0..self.samples {
+            for j in 0..self.samples {
+                let offset = vec2(step_x * i as f32, step_y * j as f32);
+
+                let pos = top_left + offset;
+                let sdf = drawable.sdf(pos);
+                if sdf < -self.softness * 0.1 {
+                    continue;
+                }
+
+                // GPT suggested smoothing
+                let t = (sdf / self.softness).clamp(0.0, 1.0);
+                let smooth = t * t * (3.0 - 2.0 * t);
+                let alpha = (1.0 - smooth) * 0.5 * self.alpha;
+
+                let color = self.color.with_alpha(alpha);
+                layer.push(Rectangle::new(pos.x, pos.y, step_x, step_y, 0.0, color));
+            }
+        }
+
+        layer
+    }
+}
