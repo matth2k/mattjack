@@ -244,9 +244,10 @@ impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
-        res.push(self.render_dealer_layer(pos, scale, rotation));
-        res.push(self.render_hand_layer(pos, scale, rotation));
-        res.push(self.render_ui_layer(pos, scale, rotation));
+        res.push(self.render_dealer_layer(pos, scale, 0.0));
+        res.push(self.render_hand_layer(pos, scale, 0.0));
+        res.push(self.render_ui_layer(pos, scale, 0.0));
+        res.rotate_about_center(rotation);
         Box::new(res)
     }
 }
