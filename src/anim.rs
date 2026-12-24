@@ -11,10 +11,10 @@ use std::ops::{Deref, DerefMut};
 /// A trait for objects that can be animated
 pub trait Animate: Redrawable {
     /// Update the animation in seconds
-    fn step(&mut self, _dt: f32) {}
+    fn step_anim(&mut self, _dt: f32) {}
 
     /// Returns `true` if the animation is finished
-    fn finished(&self) -> bool {
+    fn finished_anim(&self) -> bool {
         true
     }
 }
@@ -124,8 +124,8 @@ impl<T: Animate> Redrawable for Flick<T> {
 }
 
 impl<T: Animate> Animate for Flick<T> {
-    fn step(&mut self, dt: f32) {
-        self.obj.step(dt);
+    fn step_anim(&mut self, dt: f32) {
+        self.obj.step_anim(dt);
 
         if !self.finished_translating() {
             let direction = self.direction();
@@ -145,8 +145,8 @@ impl<T: Animate> Animate for Flick<T> {
         }
     }
 
-    fn finished(&self) -> bool {
-        self.finished_translating() && self.finished_rotating() && self.obj.finished()
+    fn finished_anim(&self) -> bool {
+        self.finished_translating() && self.finished_rotating() && self.obj.finished_anim()
     }
 }
 
@@ -231,8 +231,8 @@ impl<T: Animate> Redrawable for Rumble<T> {
 }
 
 impl<T: Animate> Animate for Rumble<T> {
-    fn step(&mut self, dt: f32) {
-        self.obj.step(dt);
+    fn step_anim(&mut self, dt: f32) {
+        self.obj.step_anim(dt);
         self.time += dt;
 
         if self.time >= self.duration {
@@ -249,7 +249,7 @@ impl<T: Animate> Animate for Rumble<T> {
         self.scale = self.rng() * self.magnitude_s * f32::sin(self.period_s * self.time);
     }
 
-    fn finished(&self) -> bool {
-        self.time >= self.duration && self.obj.finished()
+    fn finished_anim(&self) -> bool {
+        self.time >= self.duration && self.obj.finished_anim()
     }
 }

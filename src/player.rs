@@ -191,28 +191,28 @@ impl Player {
 }
 
 impl Animate for Player {
-    fn step(&mut self, dt: f32) {
+    fn step_anim(&mut self, dt: f32) {
         // Each hand should block on the priors
         let mut fin = true;
         for hand in self.hands.iter_mut() {
-            if fin || hand.finished() {
-                hand.step(dt);
+            if fin || hand.finished_anim() {
+                hand.step_anim(dt);
             }
-            fin &= hand.finished();
+            fin &= hand.finished_anim();
         }
         if let Some(dealer) = &mut self.dealer {
-            dealer.step(dt);
+            dealer.step_anim(dt);
         }
         if let Some(rumble) = &mut self.rumble {
-            rumble.step(dt);
+            rumble.step_anim(dt);
         }
         self.time_since_decision += dt;
     }
 
-    fn finished(&self) -> bool {
-        let hand_fin = self.hands.iter().all(|hand| hand.finished());
+    fn finished_anim(&self) -> bool {
+        let hand_fin = self.hands.iter().all(|hand| hand.finished_anim());
         let dealer_fin = match &self.dealer {
-            Some(dealer) => dealer.finished(),
+            Some(dealer) => dealer.finished_anim(),
             None => true,
         };
         hand_fin && dealer_fin
@@ -283,7 +283,7 @@ impl Redrawable for Player {
                     color,
                 );
                 res.push(text);
-            } else if hand.finished() {
+            } else if hand.finished_anim() {
                 let text = Text::new(
                     val_txt,
                     val_pos - i as f32 * hand_offset + arc_height,
@@ -371,7 +371,7 @@ impl Strategy for Player {
 
         self.update_current_hand(hand);
 
-        let res = if self.finished()
+        let res = if self.finished_anim()
             && self.time_since_decision >= Self::MIN_WAIT_TIME
             && let Some(s) = &mut self.bot
         {

@@ -137,10 +137,10 @@ fn main() {
 
             player.capture_user_input();
             player.update_bankroll(bankroll);
-            player.step(get_frame_time());
+            player.step_anim(get_frame_time());
             player.render(vec2(x, y), args.scale, 0.0).draw();
 
-            if player.finished() && sim.hand_in_progress() {
+            if player.finished_anim() && sim.hand_in_progress() {
                 sim.continue_hand();
             }
 

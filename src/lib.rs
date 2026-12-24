@@ -108,15 +108,15 @@ impl Redrawable for AnimatedHand {
 }
 
 impl Animate for AnimatedHand {
-    fn step(&mut self, dt: f32) {
+    fn step_anim(&mut self, dt: f32) {
         if let Some(last) = &mut self.last {
-            last.step(dt);
+            last.step_anim(dt);
         }
     }
 
-    fn finished(&self) -> bool {
+    fn finished_anim(&self) -> bool {
         match &self.last {
-            Some(last) => last.finished(),
+            Some(last) => last.finished_anim(),
             None => true,
         }
     }
