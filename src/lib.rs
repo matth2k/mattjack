@@ -8,7 +8,9 @@ A blackjack game
 
 pub mod anim;
 pub mod graphics;
+mod player;
 pub use graphics::{Draw, Redrawable};
+pub use player::Player;
 
 use anim::{Animate, Flick};
 use graphics::{BorderedRoundedRectangle, Layer, Text};

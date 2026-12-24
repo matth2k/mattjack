@@ -169,6 +169,49 @@ fn rotate_point(point: Vec2, origin: Vec2, angle: f32) -> Vec2 {
     rot + origin
 }
 
+/// An empty drawable for clearing the background
+#[derive(Clone, Copy)]
+pub struct Background {
+    pos: Vec2,
+    color: Color,
+}
+
+impl Background {
+    /// Create a new anchor at the given position
+    pub fn new(x: f32, y: f32, color: Color) -> Self {
+        Self {
+            pos: vec2(x, y),
+            color,
+        }
+    }
+}
+
+impl Draw for Background {
+    fn center(&self) -> Vec2 {
+        self.pos
+    }
+
+    fn rotate(&mut self, point: Vec2, angle: f32) {
+        self.pos = rotate_point(self.pos, point, angle);
+    }
+
+    fn color(&mut self, color: Color) {
+        self.color = color;
+    }
+
+    fn scale(&mut self, factor: f32) {
+        self.pos *= factor;
+    }
+
+    fn translate(&mut self, dx: Vec2) {
+        self.pos += dx;
+    }
+
+    fn draw(&self) {
+        clear_background(self.color);
+    }
+}
+
 /// An empty drawable for anchoring
 #[derive(Clone, Copy)]
 pub struct Anchor {
