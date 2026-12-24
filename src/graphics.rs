@@ -760,6 +760,32 @@ impl Text {
             color: self.color,
         }
     }
+
+    /// Returns the left baseline of the text
+    fn left_baseline(&self) -> Vec2 {
+        self.pos
+            - get_text_center(
+                &self.text,
+                None,
+                self.font_size,
+                self.font_scale,
+                self.rotation,
+            )
+    }
+
+    /// Return a vector to the four corners
+    fn corners(&self) -> [Vec2; 4] {
+        let measure = measure_text(&self.text, None, self.font_size, self.font_scale);
+        let left_baseline = self.left_baseline();
+        let top_left =
+            left_baseline + vec2(0.0, -measure.offset_y).rotate(Vec2::from_angle(self.rotation));
+        [
+            top_left,
+            top_left + vec2(measure.width, 0.0).rotate(Vec2::from_angle(self.rotation)),
+            top_left + vec2(0.0, measure.height).rotate(Vec2::from_angle(self.rotation)),
+            top_left + vec2(measure.width, measure.height).rotate(Vec2::from_angle(self.rotation)),
+        ]
+    }
 }
 
 impl Draw for Text {
@@ -773,15 +799,17 @@ impl Draw for Text {
     }
 
     fn bounding_box(&self) -> (Vec2, Vec2) {
-        let center = get_text_center(
-            &self.text,
-            None,
-            self.font_size,
-            self.font_scale,
-            self.rotation,
-        );
+        let corners = self.corners();
 
-        (self.pos - center, self.pos + center)
+        let mut top_left = Vec2::new(f32::MAX, f32::MAX);
+        let mut bottom_right = Vec2::new(f32::MIN, f32::MIN);
+        for corner in corners {
+            top_left.x = top_left.x.min(corner.x);
+            top_left.y = top_left.y.min(corner.y);
+            bottom_right.x = bottom_right.x.max(corner.x);
+            bottom_right.y = bottom_right.y.max(corner.y);
+        }
+        (top_left, bottom_right)
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
@@ -802,17 +830,11 @@ impl Draw for Text {
     }
 
     fn draw(&self) {
-        let center = get_text_center(
-            &self.text,
-            None,
-            self.font_size,
-            self.font_scale,
-            self.rotation,
-        );
+        let left_baseline = self.left_baseline();
         draw_text_ex(
             &self.text,
-            self.pos.x - center.x,
-            self.pos.y - center.y,
+            left_baseline.x,
+            left_baseline.y,
             TextParams {
                 font: None,
                 font_size: self.font_size,
