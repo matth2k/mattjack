@@ -13,7 +13,7 @@ pub use graphics::{Draw, Redrawable};
 pub use player::Player;
 
 use anim::{Animate, Flick};
-use graphics::{BorderedRoundedRectangle, Layer, Text};
+use graphics::{BorderedRoundedRectangle, Layer, Quad, StyledText, Text};
 use macroquad::prelude::*;
 use shoo::{Card, Hand, Suit};
 use std::f32;
@@ -164,4 +164,21 @@ impl Deref for AnimatedHand {
     fn deref(&self) -> &Self::Target {
         &self.actual
     }
+}
+
+/// A quad with all four suits in it
+pub type TextQuad = Quad<StyledText, StyledText, StyledText, StyledText>;
+
+/// Create a quad with all four suits
+pub fn suit_quad(font_size: u16, color: Color) -> TextQuad {
+    let suits = [
+        "♥".to_string(),
+        "♦".to_string(),
+        "♠".to_string(),
+        "♣".to_string(),
+    ];
+
+    let spacing = font_size as f32 * 0.5;
+    let [tl, tr, bl, br] = suits.map(|s| StyledText::new(s, font_size, color));
+    Quad::new(spacing, tl, tr, bl, br)
 }

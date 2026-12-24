@@ -6,6 +6,7 @@
 
 use crate::anim::{Animate, Rumble};
 use crate::graphics::{Background, Layer, Text, Triangle};
+use crate::suit_quad;
 use crate::{AnimatedHand, Draw, Redrawable};
 use macroquad::prelude::*;
 use shoo::PABasicStrategy;
@@ -93,6 +94,7 @@ impl Animate for Player {
 
 impl Player {
     const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
+    const LITE_COLOR: Color = Color::from_rgba(70, 128, 90, 255);
     const GOLD_COLOR: Color = Color::from_rgba(212, 175, 55, 255);
 
     const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double    F: Split";
@@ -107,6 +109,10 @@ impl Player {
             Outcome::Push => (YELLOW, "Push".to_string()),
             Outcome::Blackjack => (PURPLE, "Blackjack!".to_string()),
         }
+    }
+
+    fn make_quad() -> impl Redrawable {
+        suit_quad(256, Self::LITE_COLOR).repeat().repeat()
     }
 
     fn render_hand_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
@@ -244,6 +250,7 @@ impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
+        res.push(Self::make_quad().render(pos, scale, -0.2));
         res.push(self.render_dealer_layer(pos, scale, 0.0));
         res.push(self.render_hand_layer(pos, scale, 0.0));
         res.push(self.render_ui_layer(pos, scale, 0.0));

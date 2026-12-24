@@ -867,3 +867,116 @@ impl Draw for Text {
         draw_box(self.bounding_box());
     }
 }
+
+/// A piece of text with a preset font size and color
+#[derive(Clone)]
+pub struct StyledText {
+    text: String,
+    font_size: u16,
+    color: Color,
+}
+
+impl StyledText {
+    /// Create a new piece of text with a given font size and color
+    pub fn new(text: String, font_size: u16, color: Color) -> Self {
+        Self {
+            text,
+            font_size,
+            color,
+        }
+    }
+}
+
+impl Redrawable for StyledText {
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        Box::new(Text::new(
+            self.text.clone(),
+            pos,
+            rotation,
+            self.font_size,
+            scale,
+            self.color,
+        ))
+    }
+}
+
+/// Put four drawables into a 2x2 grid
+#[derive(Clone)]
+pub struct Quad<Q, R, S, T>
+where
+    Q: Redrawable + Clone,
+    R: Redrawable + Clone,
+    S: Redrawable + Clone,
+    T: Redrawable + Clone,
+{
+    spacing: f32,
+    top_left: Q,
+    top_right: R,
+    bottom_left: S,
+    bottom_right: T,
+}
+
+impl<Q, R, S, T> Quad<Q, R, S, T>
+where
+    Q: Redrawable + Clone,
+    R: Redrawable + Clone,
+    S: Redrawable + Clone,
+    T: Redrawable + Clone,
+{
+    /// Create a new quad with the given spacing and four drawables
+    pub fn new(spacing: f32, top_left: Q, top_right: R, bottom_left: S, bottom_right: T) -> Self {
+        Self {
+            spacing,
+            top_left,
+            top_right,
+            bottom_left,
+            bottom_right,
+        }
+    }
+
+    /// Repeat a quad pattern into a repeating 2x2 grid
+    pub fn repeat(self) -> Quad<Self, Self, Self, Self> {
+        Quad::new(
+            self.spacing * 2.0,
+            self.clone(),
+            self.clone(),
+            self.clone(),
+            self,
+        )
+    }
+}
+
+impl<Q, R, S, T> Redrawable for Quad<Q, R, S, T>
+where
+    Q: Redrawable + Clone,
+    R: Redrawable + Clone,
+    S: Redrawable + Clone,
+    T: Redrawable + Clone,
+{
+    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+        let mut res = Layer::new();
+
+        res.push(
+            self.top_left
+                .render(pos - vec2(self.spacing, self.spacing) * scale, scale, 0.0),
+        );
+        res.push(self.top_right.render(
+            pos + vec2(self.spacing, -self.spacing) * scale,
+            scale,
+            0.0,
+        ));
+        res.push(self.bottom_left.render(
+            pos + vec2(-self.spacing, self.spacing) * scale,
+            scale,
+            0.0,
+        ));
+        res.push(self.bottom_right.render(
+            pos + vec2(self.spacing, self.spacing) * scale,
+            scale,
+            0.0,
+        ));
+
+        res.rotate_about_center(rotation);
+        Box::new(res)
+    }
+}
