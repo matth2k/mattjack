@@ -451,7 +451,7 @@ impl Player {
             bot,
             card_anim_duration,
             card_num_spins,
-            table_width: (num_hands + 2) as f32 * 200.0,
+            table_width: (num_hands + 2) as f32 * 200.0 + 50.0,
             table_height: 600.0,
             hands: Vec::new(),
             dealer: None,
