@@ -29,3 +29,7 @@ repository = "https://github.com/matth2k/mattjack"
 clap = {version = "4.6.10", features = ["derive"] }
 macroquad = "0.4.16"
 shoo = "0.11.1"
+
+[features]
+default = [ ]
+debug = [ ]

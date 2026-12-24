@@ -79,6 +79,23 @@ impl Draw for Box<dyn Draw> {
     }
 }
 
+/// Rotate a point about another point
+fn rotate_point(point: Vec2, origin: Vec2, angle: f32) -> Vec2 {
+    let ang = Vec2::from_angle(angle);
+    let translated = point - origin;
+    let rot = translated.rotate(ang);
+    rot + origin
+}
+
+#[cfg(feature = "debug")]
+/// Draw a bounding box for debugging
+fn draw_box(bounding_box: (Vec2, Vec2)) {
+    let (top_left, bottom_right) = bounding_box;
+    let width = bottom_right.x - top_left.x;
+    let height = bottom_right.y - top_left.y;
+    draw_rectangle_lines(top_left.x, top_left.y, width, height, 1.0, RED);
+}
+
 /// A group of objects anchored to the center of the first object inserted.
 pub struct Layer {
     vec: Vec<Box<dyn Draw>>,
@@ -196,6 +213,8 @@ impl Draw for Layer {
         for x in &self.vec {
             x.draw();
         }
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
 
@@ -203,14 +222,6 @@ impl Draw for Layer {
 pub trait Redrawable {
     /// Formulate a draw call for the current state of the object
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw>;
-}
-
-/// Rotate a point about another point
-fn rotate_point(point: Vec2, origin: Vec2, angle: f32) -> Vec2 {
-    let ang = Vec2::from_angle(angle);
-    let translated = point - origin;
-    let rot = translated.rotate(ang);
-    rot + origin
 }
 
 /// An empty drawable for clearing the background
@@ -384,6 +395,8 @@ impl Draw for Triangle {
 
     fn draw(&self) {
         draw_triangle(self.points[0], self.points[1], self.points[2], self.color);
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
 
@@ -472,6 +485,8 @@ impl Draw for Rectangle {
     fn draw(&self) {
         draw_triangle(self.points[0], self.points[1], self.points[2], self.color);
         draw_triangle(self.points[0], self.points[2], self.points[3], self.color);
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
 
@@ -624,6 +639,8 @@ impl Draw for RoundedRectangle {
         for c in self.corners {
             draw_circle(c.x, c.y, self.radius, self.color);
         }
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
 
@@ -713,6 +730,8 @@ impl Draw for BorderedRoundedRectangle {
     fn draw(&self) {
         self.border.draw();
         self.inner.draw();
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
 
@@ -844,5 +863,7 @@ impl Draw for Text {
                 font_scale_aspect: 1.0,
             },
         );
+        #[cfg(feature = "debug")]
+        draw_box(self.bounding_box());
     }
 }
