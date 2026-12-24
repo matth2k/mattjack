@@ -71,6 +71,8 @@ impl Player {
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
     const RUMBLE_DURATION: f32 = 2.0;
+    const CARD_SCALE: f32 = 37.0;
+    const FONT_SCALE: f32 = 0.9;
 
     /// Minimum time to wait before consuming bot/computer decisions
     pub const MIN_WAIT_TIME: f32 = 0.3;
@@ -188,6 +190,136 @@ impl Player {
             Outcome::Blackjack => (PURPLE, "Blackjack!".to_string()),
         }
     }
+
+    fn render_hand_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+        let mut res = Layer::new();
+
+        let num_hands = (self.hands.len() + 1) as f32;
+        let hand_sep = (scale * self.table_width) / num_hands;
+        let hand_offset = vec2(hand_sep, 0.0);
+        let hand_pos = pos
+            + vec2(0.0, 0.31 * self.table_height * scale)
+            + ((num_hands / 2.0) - 1.0) * hand_offset;
+
+        // Scale for card and card font elements
+        let unit = 2.5 * Self::CARD_SCALE * scale;
+        let font_size = 30;
+
+        // Associate hand elements
+        let val_pos = hand_pos + vec2(1.15 * unit, 0.5 * unit);
+        let tick_pos = hand_pos + vec2(0.0, -1.5 * unit);
+
+        for (i, hand) in self.hands.iter().enumerate() {
+            let cpos = hand_pos - i as f32 * hand_offset;
+            let arc_height = vec2(
+                0.0,
+                -0.0005 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
+            );
+            res.push(hand.render(cpos + arc_height, Self::CARD_SCALE * scale, rotation));
+            let val_txt = match hand.value() {
+                Some(val) => format!("{}", val),
+                None => "Busted!".to_string(),
+            };
+
+            if let Some(&outcome) = self.outcomes.get(i) {
+                let (color, text) = Self::outcome_color_txt(outcome);
+                let text = Text::new(
+                    text,
+                    val_pos - i as f32 * hand_offset + arc_height,
+                    rotation,
+                    font_size,
+                    Self::FONT_SCALE * scale * 0.8,
+                    color,
+                );
+                res.push(text);
+            } else if hand.finished_anim() {
+                let text = Text::new(
+                    val_txt,
+                    val_pos - i as f32 * hand_offset + arc_height,
+                    rotation,
+                    font_size,
+                    Self::FONT_SCALE * scale * 0.8,
+                    Self::GOLD_COLOR,
+                );
+                res.push(text);
+            }
+
+            if i == self.current_hand && self.outcomes.is_empty() {
+                res.push(Triangle::new(
+                    tick_pos - i as f32 * hand_offset + arc_height,
+                    0.5 * Self::CARD_SCALE * scale,
+                    0.0,
+                    Self::GOLD_COLOR,
+                ));
+            }
+        }
+        res
+    }
+
+    fn render_dealer_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+        let mut res = Layer::new();
+
+        let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
+        if let Some(dealer) = &self.rumble {
+            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation));
+        } else if let Some(dealer) = &self.dealer {
+            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation));
+        }
+
+        res
+    }
+
+    fn render_ui_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+        let mut res = Layer::new();
+
+        let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
+        let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
+        let bankroll_pos = pos
+            + vec2(
+                -0.4 * self.table_height * scale,
+                -0.4 * self.table_height * scale,
+            );
+        let shuffled_pos = dealer_pos
+            + vec2(
+                0.35 * self.table_height * scale,
+                -0.15 * self.table_height * scale,
+            );
+
+        // Card text positions
+        let font_size = 30;
+
+        if self.shuffled {
+            let text = Text::new(
+                "Shoe shuffled!".to_string(),
+                shuffled_pos,
+                rotation,
+                font_size,
+                Self::FONT_SCALE * scale,
+                BLUE,
+            );
+            res.push(text);
+        }
+
+        res.push(Text::new(
+            format!("Bankroll: {}", self.bankroll),
+            bankroll_pos,
+            rotation,
+            font_size,
+            Self::FONT_SCALE * scale * 0.9,
+            Self::GOLD_COLOR,
+        ));
+
+        res.push(Text::new(
+            Self::CONTROLS.to_string(),
+            help_pos,
+            rotation,
+            font_size,
+            Self::FONT_SCALE * scale * 0.7,
+            Self::GOLD_COLOR,
+        ));
+
+        res
+    }
 }
 
 impl Animate for Player {
@@ -223,118 +355,9 @@ impl Redrawable for Player {
     fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
         let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
-
-        let num_hands = (self.hands.len() + 1) as f32;
-        let hand_sep = (scale * self.table_width) / num_hands;
-        let hand_offset = vec2(hand_sep, 0.0);
-
-        let hand_pos = pos
-            + vec2(0.0, 0.31 * self.table_height * scale)
-            + ((num_hands / 2.0) - 1.0) * hand_offset;
-        let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
-        let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
-        let bankroll_pos = pos
-            + vec2(
-                -0.4 * self.table_height * scale,
-                -0.4 * self.table_height * scale,
-            );
-        let shuffled_pos = dealer_pos
-            + vec2(
-                0.35 * self.table_height * scale,
-                -0.15 * self.table_height * scale,
-            );
-
-        // Scale relative to cards
-        let font_scale = 0.9 * scale;
-        let card_scale = 37.0 * scale;
-        let unit = 2.5 * card_scale;
-
-        // Card text positions
-        let val_pos = hand_pos + vec2(1.15 * unit, 0.5 * unit);
-        let tick_pos = hand_pos + vec2(0.0, -1.5 * unit);
-        let font_size = 30;
-
-        if let Some(dealer) = &self.rumble {
-            res.push(dealer.render(dealer_pos, card_scale, rotation));
-        } else if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(dealer_pos, card_scale, rotation));
-        }
-
-        for (i, hand) in self.hands.iter().enumerate() {
-            let cpos = hand_pos - i as f32 * hand_offset;
-            let arc_height = vec2(
-                0.0,
-                -0.0005 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
-            );
-            res.push(hand.render(cpos + arc_height, card_scale, rotation));
-            let val_txt = match hand.value() {
-                Some(val) => format!("{}", val),
-                None => "Busted!".to_string(),
-            };
-
-            if let Some(&outcome) = self.outcomes.get(i) {
-                let (color, text) = Self::outcome_color_txt(outcome);
-                let text = Text::new(
-                    text,
-                    val_pos - i as f32 * hand_offset + arc_height,
-                    rotation,
-                    font_size,
-                    font_scale * 0.8,
-                    color,
-                );
-                res.push(text);
-            } else if hand.finished_anim() {
-                let text = Text::new(
-                    val_txt,
-                    val_pos - i as f32 * hand_offset + arc_height,
-                    rotation,
-                    font_size,
-                    font_scale * 0.8,
-                    Self::GOLD_COLOR,
-                );
-                res.push(text);
-            }
-
-            if i == self.current_hand && self.outcomes.is_empty() {
-                res.push(Triangle::new(
-                    tick_pos - i as f32 * hand_offset + arc_height,
-                    0.5 * card_scale,
-                    0.0,
-                    Self::GOLD_COLOR,
-                ));
-            }
-        }
-
-        if self.shuffled {
-            let text = Text::new(
-                "Shoe shuffled!".to_string(),
-                shuffled_pos,
-                rotation,
-                font_size,
-                font_scale,
-                BLUE,
-            );
-            res.push(text);
-        }
-
-        res.push(Text::new(
-            format!("Bankroll: {}", self.bankroll),
-            bankroll_pos,
-            rotation,
-            font_size,
-            font_scale * 0.9,
-            Self::GOLD_COLOR,
-        ));
-
-        res.push(Text::new(
-            Self::CONTROLS.to_string(),
-            help_pos,
-            rotation,
-            font_size,
-            font_scale * 0.7,
-            Self::GOLD_COLOR,
-        ));
-
+        res.push(self.render_dealer_layer(pos, scale, rotation));
+        res.push(self.render_hand_layer(pos, scale, rotation));
+        res.push(self.render_ui_layer(pos, scale, rotation));
         Box::new(res)
     }
 }
