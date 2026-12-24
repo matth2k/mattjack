@@ -42,6 +42,12 @@ pub trait Draw {
     fn draw(&self);
 }
 
+/// Trait for signed distance field
+pub trait SDF: Draw {
+    /// Returns the signed distance from nearest edge.
+    fn sdf(&self, point: Vec2) -> f32;
+}
+
 impl<'a> Draw for Box<dyn Draw + 'a> {
     fn center(&self) -> Vec2 {
         self.as_ref().center()
@@ -444,6 +450,9 @@ impl Draw for Triangle {
 pub struct Rectangle {
     center: Vec2,
     color: Color,
+    angle: f32,
+    width: f32,
+    height: f32,
     points: [Vec2; 4],
 }
 
@@ -465,6 +474,9 @@ impl Rectangle {
         let mut s = Self {
             center,
             color,
+            angle: 0.0,
+            width,
+            height,
             points,
         };
         s.rotate_about_center(rotation);
@@ -501,6 +513,7 @@ impl Draw for Rectangle {
             *p = rotate_point(*p, point, angle);
         }
         self.center = rotate_point(self.center, point, angle);
+        self.angle += angle;
     }
 
     fn color(&mut self, color: Color) {
@@ -526,6 +539,16 @@ impl Draw for Rectangle {
         draw_triangle(self.points[0], self.points[2], self.points[3], self.color);
         #[cfg(feature = "debug")]
         draw_box(self.bounding_box());
+    }
+}
+
+impl SDF for Rectangle {
+    fn sdf(&self, point: Vec2) -> f32 {
+        let relative = point - self.center;
+        let unrotated = relative.rotate(Vec2::from_angle(-self.angle));
+        let half_extents = vec2(self.width / 2.0, self.height / 2.0);
+        let d = unrotated.abs() - half_extents;
+        d.max(Vec2::ZERO).length() + d.x.max(d.y).min(0.0)
     }
 }
 
