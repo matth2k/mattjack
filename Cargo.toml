@@ -1,6 +1,6 @@
 [package]
 name = "mattjack"
-version = "0.3.6"
+version = "0.3.7"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 
@@ -18,6 +18,9 @@ include = [
     "LICENSE-APACHE",
     "README.md",
     "assets/Code2000-rdLO.ttf",
+    "assets/icon-16.rgba",
+    "assets/icon-32.rgba",
+    "assets/icon-64.rgba",
     "src/**/*.rs",
     "screenshot.png",
 ]
