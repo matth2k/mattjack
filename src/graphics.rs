@@ -11,6 +11,15 @@ pub trait Draw {
     /// Returns the center of the drawable
     fn center(&self) -> Vec2;
 
+    /// Returns the half (width, height) of the drawable
+    fn half_extents(&self) -> Vec2;
+
+    /// Returns the axis-aligned top-left and bottom-right corners of the drawable
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        let center = self.center();
+        (center - self.half_extents(), center + self.half_extents())
+    }
+
     /// Rotate the rectangle about another point
     fn rotate(&mut self, point: Vec2, angle: f32);
 
@@ -37,8 +46,20 @@ impl Draw for Box<dyn Draw> {
         self.as_ref().center()
     }
 
+    fn half_extents(&self) -> Vec2 {
+        self.as_ref().half_extents()
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        self.as_ref().bounding_box()
+    }
+
     fn rotate(&mut self, point: Vec2, angle: f32) {
         self.as_mut().rotate(point, angle);
+    }
+
+    fn rotate_about_center(&mut self, angle: f32) {
+        self.as_mut().rotate_about_center(angle);
     }
 
     fn color(&mut self, color: Color) {
@@ -109,8 +130,31 @@ impl Layer {
 
 impl Draw for Layer {
     fn center(&self) -> Vec2 {
-        // TODO(matth2k): calculate a bounding box
         self.init
+    }
+
+    fn half_extents(&self) -> Vec2 {
+        let (top_left, bottom_right) = self.bounding_box();
+        (bottom_right - top_left) / 2.0
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        if self.is_empty() {
+            return (Vec2::ZERO, Vec2::ZERO);
+        }
+
+        let mut top_left = Vec2::new(f32::MAX, f32::MAX);
+        let mut bottom_right = Vec2::new(f32::MIN, f32::MIN);
+
+        for x in &self.vec {
+            let (tl, br) = x.bounding_box();
+            top_left.x = top_left.x.min(tl.x);
+            top_left.y = top_left.y.min(tl.y);
+            bottom_right.x = bottom_right.x.max(br.x);
+            bottom_right.y = bottom_right.y.max(br.y);
+        }
+
+        (top_left, bottom_right)
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
@@ -191,6 +235,14 @@ impl Draw for Background {
         self.pos
     }
 
+    fn half_extents(&self) -> Vec2 {
+        vec2(screen_width() / 2.0, screen_height() / 2.0)
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        (Vec2::ZERO, vec2(screen_width(), screen_height()))
+    }
+
     fn rotate(&mut self, point: Vec2, angle: f32) {
         self.pos = rotate_point(self.pos, point, angle);
     }
@@ -228,6 +280,10 @@ impl Anchor {
 impl Draw for Anchor {
     fn center(&self) -> Vec2 {
         self.pos
+    }
+
+    fn half_extents(&self) -> Vec2 {
+        Vec2::ZERO
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
@@ -282,6 +338,25 @@ impl Draw for Triangle {
         self.center
     }
 
+    fn half_extents(&self) -> Vec2 {
+        let (top_left, bottom_right) = self.bounding_box();
+        (bottom_right - top_left) / 2.0
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        let mut top_left = Vec2::new(f32::MAX, f32::MAX);
+        let mut bottom_right = Vec2::new(f32::MIN, f32::MIN);
+
+        for p in &self.points {
+            top_left.x = top_left.x.min(p.x);
+            top_left.y = top_left.y.min(p.y);
+            bottom_right.x = bottom_right.x.max(p.x);
+            bottom_right.y = bottom_right.y.max(p.y);
+        }
+
+        (top_left, bottom_right)
+    }
+
     fn rotate(&mut self, point: Vec2, angle: f32) {
         for p in self.points.iter_mut() {
             *p = rotate_point(*p, point, angle);
@@ -322,7 +397,7 @@ pub struct Rectangle {
 
 impl Rectangle {
     /// Create a new rectangle where `(x, y)` marks the center
-    fn new(x: f32, y: f32, width: f32, height: f32, rotation: f32, color: Color) -> Self {
+    pub fn new(x: f32, y: f32, width: f32, height: f32, rotation: f32, color: Color) -> Self {
         let center = vec2(x, y);
 
         let wh = width / 2.0;
@@ -348,6 +423,25 @@ impl Rectangle {
 impl Draw for Rectangle {
     fn center(&self) -> Vec2 {
         self.center
+    }
+
+    fn half_extents(&self) -> Vec2 {
+        let (top_left, bottom_right) = self.bounding_box();
+        (bottom_right - top_left) / 2.0
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        let mut top_left = Vec2::new(f32::MAX, f32::MAX);
+        let mut bottom_right = Vec2::new(f32::MIN, f32::MIN);
+
+        for p in &self.points {
+            top_left.x = top_left.x.min(p.x);
+            top_left.y = top_left.y.min(p.y);
+            bottom_right.x = bottom_right.x.max(p.x);
+            bottom_right.y = bottom_right.y.max(p.y);
+        }
+
+        (top_left, bottom_right)
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
@@ -457,6 +551,25 @@ impl Draw for RoundedRectangle {
         self.center
     }
 
+    fn half_extents(&self) -> Vec2 {
+        let (top_left, bottom_right) = self.bounding_box();
+        (bottom_right - top_left) / 2.0
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        let mut top_left = Vec2::new(f32::MAX, f32::MAX);
+        let mut bottom_right = Vec2::new(f32::MIN, f32::MIN);
+
+        for p in &self.corners {
+            top_left.x = top_left.x.min(p.x - self.radius);
+            top_left.y = top_left.y.min(p.y - self.radius);
+            bottom_right.x = bottom_right.x.max(p.x + self.radius);
+            bottom_right.y = bottom_right.y.max(p.y + self.radius);
+        }
+
+        (top_left, bottom_right)
+    }
+
     fn rotate(&mut self, point: Vec2, angle: f32) {
         for p in self.corners.iter_mut() {
             *p = rotate_point(*p, point, angle);
@@ -560,6 +673,14 @@ impl Draw for BorderedRoundedRectangle {
         self.border.center()
     }
 
+    fn half_extents(&self) -> Vec2 {
+        self.border.half_extents()
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        self.border.bounding_box()
+    }
+
     fn rotate(&mut self, point: Vec2, angle: f32) {
         self.border.rotate(point, angle);
         self.inner.rotate(point, angle);
@@ -644,6 +765,23 @@ impl Text {
 impl Draw for Text {
     fn center(&self) -> Vec2 {
         self.pos
+    }
+
+    fn half_extents(&self) -> Vec2 {
+        let (top_left, bottom_right) = self.bounding_box();
+        (bottom_right - top_left) / 2.0
+    }
+
+    fn bounding_box(&self) -> (Vec2, Vec2) {
+        let center = get_text_center(
+            &self.text,
+            None,
+            self.font_size,
+            self.font_scale,
+            self.rotation,
+        );
+
+        (self.pos - center, self.pos + center)
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
