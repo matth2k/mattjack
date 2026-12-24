@@ -105,10 +105,8 @@ fn main() {
         args.rotations,
         args.test,
     );
+    let (width, height) = player.get_canvas_size();
     let mut sim = Simulator::new(player, Bet::from(args.bankroll), rules);
-
-    let width = (2 + args.amount_hands.max(2)) as f32 * 200.0;
-    let height = 600.0;
     let conf = get_window_conf(args.msaa_samples);
 
     macroquad::Window::from_config(conf, async move {

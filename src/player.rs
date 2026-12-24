@@ -459,6 +459,11 @@ impl Player {
         }
     }
 
+    /// Get the player canvas size
+    pub fn get_canvas_size(&self) -> (f32, f32) {
+        (self.table_width, self.table_height)
+    }
+
     /// Set the player's next decision
     fn set_decision(&mut self, decision: Decision) {
         self.choice = Some(decision);
