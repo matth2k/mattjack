@@ -450,7 +450,7 @@ impl Draw for Triangle {
 pub struct Rectangle {
     center: Vec2,
     color: Color,
-    angle: f32,
+    rotation: f32,
     width: f32,
     height: f32,
     points: [Vec2; 4],
@@ -474,7 +474,7 @@ impl Rectangle {
         let mut s = Self {
             center,
             color,
-            angle: 0.0,
+            rotation: 0.0,
             width,
             height,
             points,
@@ -513,7 +513,7 @@ impl Draw for Rectangle {
             *p = rotate_point(*p, point, angle);
         }
         self.center = rotate_point(self.center, point, angle);
-        self.angle += angle;
+        self.rotation += angle;
     }
 
     fn color(&mut self, color: Color) {
@@ -545,7 +545,7 @@ impl Draw for Rectangle {
 impl SDF for Rectangle {
     fn sdf(&self, point: Vec2) -> f32 {
         let relative = point - self.center;
-        let unrotated = relative.rotate(Vec2::from_angle(-self.angle));
+        let unrotated = relative.rotate(Vec2::from_angle(-self.rotation));
         let half_extents = vec2(self.width / 2.0, self.height / 2.0);
         let d = unrotated.abs() - half_extents;
         d.max(Vec2::ZERO).length() + d.x.max(d.y).min(0.0)
@@ -706,6 +706,16 @@ impl Draw for RoundedRectangle {
     }
 }
 
+impl SDF for RoundedRectangle {
+    fn sdf(&self, point: Vec2) -> f32 {
+        let relative = point - self.center;
+        let unrotated = relative.rotate(Vec2::from_angle(-self.rotation));
+        let half_extents = vec2(self.width / 2.0, self.height / 2.0);
+        let d = unrotated.abs() - half_extents + self.radius;
+        d.max(Vec2::ZERO).length() + d.x.max(d.y).min(0.0) - self.radius
+    }
+}
+
 /// A rounded rectangle with a preset border
 #[derive(Clone)]
 pub struct BorderedRoundedRectangle {
@@ -794,6 +804,12 @@ impl Draw for BorderedRoundedRectangle {
         self.inner.draw();
         #[cfg(feature = "debug")]
         draw_box(self.bounding_box());
+    }
+}
+
+impl SDF for BorderedRoundedRectangle {
+    fn sdf(&self, point: Vec2) -> f32 {
+        self.border.sdf(point)
     }
 }
 
