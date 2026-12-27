@@ -266,7 +266,7 @@ impl Redrawable for Player {
         rotation: f32,
         lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b> {
-        let mut res: Layer<'b> = Layer::new();
+        let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
         res.push(Self::make_quad().render(pos, scale, -0.2, lib));
         res.push(self.render_dealer_layer(pos, scale, 0.0, lib));
