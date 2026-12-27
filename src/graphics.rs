@@ -226,7 +226,7 @@ impl<'a> Draw for Layer<'a> {
     }
 }
 
-/// A shader library that can create draws as long as the data it owns
+/// A shader library that can create draws with lifetime as long as the data it owns
 /// *Create this type outside the render loop.*
 #[derive(Default)]
 pub struct ShaderLib<'a> {
