@@ -185,7 +185,6 @@ impl Player {
         }
 
         if let Some(shader) = lib.get("test_shader") {
-            eprintln!("Rendering shader for player");
             res.push(shader.render(pos, Self::CARD_SCALE * scale, rotation, lib));
         }
 

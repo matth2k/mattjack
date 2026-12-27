@@ -123,7 +123,7 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
-        let drop_shadow_shader = DropShadowShader::new(BLUE);
+        let drop_shadow_shader = DropShadowShader::new(BLUE.with_alpha(0.3));
         let mut lib = ShaderLib::new();
         lib.insert("test_shader".to_string(), &drop_shadow_shader);
 
