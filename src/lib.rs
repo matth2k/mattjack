@@ -9,6 +9,7 @@ A blackjack game
 pub mod anim;
 pub mod graphics;
 mod player;
+pub mod shader;
 pub use graphics::{Draw, Redrawable, ShaderLib};
 pub use player::Player;
 
@@ -21,8 +22,8 @@ use std::ops::Deref;
 
 const PAPER_COLOR: Color = Color::from_rgba(255, 255, 238, 255);
 
-impl Redrawable for Card {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b> Redrawable<'a, 'b> for Card {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
@@ -73,8 +74,8 @@ impl Redrawable for Card {
 
 impl Animate for Card {}
 
-impl Redrawable for Hand {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b> Redrawable<'a, 'b> for Hand {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
@@ -102,8 +103,8 @@ pub struct AnimatedHand {
     actual: Hand,
 }
 
-impl Redrawable for AnimatedHand {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b> Redrawable<'a, 'b> for AnimatedHand {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,

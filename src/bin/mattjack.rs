@@ -2,6 +2,7 @@ use clap::Parser;
 use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
+use mattjack::shader::DropShadowShader;
 use mattjack::{Draw, Redrawable, ShaderLib, anim::Animate};
 use shoo::{Bet, Simulator};
 use std::f32;
@@ -122,7 +123,8 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
-        let lib = ShaderLib::new();
+        let drop_shadow_shader = DropShadowShader::new(BLUE.with_alpha(0.3));
+        let mut lib = ShaderLib::new();
 
         loop {
             if args.fps {
@@ -136,6 +138,11 @@ fn main() {
             {
                 sim.get_strategy_mut(0).reset();
                 sim.deal_hand();
+            }
+
+            // Enables fancy shaders
+            if is_key_pressed(KeyCode::B) {
+                lib.insert("test_shader".to_string(), &drop_shadow_shader);
             }
 
             let bankroll = sim.get_bankroll(0).units();

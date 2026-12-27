@@ -40,13 +40,6 @@ pub trait Draw {
 
     /// Execute the draw call
     fn draw(&self);
-
-    /// Overide the default material before drawing
-    fn draw_with_material<'a, 'b: 'a>(&'a self, material: &'b Material) {
-        gl_use_material(material);
-        self.draw();
-        gl_use_default_material();
-    }
 }
 
 impl<'a> Draw for Box<dyn Draw + 'a> {
@@ -226,13 +219,34 @@ impl<'a> Draw for Layer<'a> {
     }
 }
 
-/// A shader library whose contained objects are valid for lifetime `'b`
-pub type ShaderLib<'b> = HashMap<String, Box<dyn Redrawable + 'b>>;
+/// A shader library that can create draws with lifetime as long as the data it owns
+/// *Create this type outside the render loop.*
+#[derive(Default)]
+pub struct ShaderLib<'a> {
+    map: HashMap<String, &'a dyn Redrawable<'a, 'a>>,
+}
 
-/// A trait for stateful elements to draw
-pub trait Redrawable {
+impl<'a> ShaderLib<'a> {
+    /// Create a new empty ShaderLib
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Insert a new shader into the library under the given name
+    pub fn insert(&mut self, name: String, shader: &'a dyn Redrawable<'a, 'a>) {
+        self.map.insert(name, shader);
+    }
+
+    /// Get a shader from the library by name
+    pub fn get(&self, name: &str) -> Option<&'a dyn Redrawable<'a, 'a>> {
+        self.map.get(name).copied()
+    }
+}
+
+/// A trait for stateful elements with lifetime `'a` that can be drawn for lifetime `'b`.
+pub trait Redrawable<'a, 'b> {
     /// Formulate a draw call for the current state of the object
-    fn render<'a, 'b: 'a>(
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
@@ -904,8 +918,8 @@ impl StyledText {
     }
 }
 
-impl Redrawable for StyledText {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b> Redrawable<'a, 'b> for StyledText {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
@@ -927,10 +941,10 @@ impl Redrawable for StyledText {
 #[derive(Clone)]
 pub struct Quad<Q, R, S, T>
 where
-    Q: Redrawable + Clone,
-    R: Redrawable + Clone,
-    S: Redrawable + Clone,
-    T: Redrawable + Clone,
+    for<'a, 'b> Q: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> R: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> S: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> T: Redrawable<'a, 'b> + Clone,
 {
     spacing: f32,
     top_left: Q,
@@ -941,10 +955,10 @@ where
 
 impl<Q, R, S, T> Quad<Q, R, S, T>
 where
-    Q: Redrawable + Clone,
-    R: Redrawable + Clone,
-    S: Redrawable + Clone,
-    T: Redrawable + Clone,
+    for<'a, 'b> Q: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> R: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> S: Redrawable<'a, 'b> + Clone,
+    for<'a, 'b> T: Redrawable<'a, 'b> + Clone,
 {
     /// Create a new quad with the given spacing and four drawables
     pub fn new(spacing: f32, top_left: Q, top_right: R, bottom_left: S, bottom_right: T) -> Self {
@@ -969,14 +983,14 @@ where
     }
 }
 
-impl<Q, R, S, T> Redrawable for Quad<Q, R, S, T>
+impl<'a, 'b, Q, R, S, T> Redrawable<'a, 'b> for Quad<Q, R, S, T>
 where
-    Q: Redrawable + Clone,
-    R: Redrawable + Clone,
-    S: Redrawable + Clone,
-    T: Redrawable + Clone,
+    for<'c, 'd> Q: Redrawable<'c, 'd> + Clone,
+    for<'c, 'd> R: Redrawable<'c, 'd> + Clone,
+    for<'c, 'd> S: Redrawable<'c, 'd> + Clone,
+    for<'c, 'd> T: Redrawable<'c, 'd> + Clone,
 {
-    fn render<'a, 'b: 'a>(
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
