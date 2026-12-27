@@ -230,25 +230,23 @@ impl<'a> Draw for Layer<'a> {
 /// *Create this type outside the render loop.*
 #[derive(Default)]
 pub struct ShaderLib<'a> {
-    map: HashMap<String, Box<dyn Redrawable<'a, 'a> + 'a>>,
+    map: HashMap<String, &'a dyn Redrawable<'a, 'a>>,
 }
 
 impl<'a> ShaderLib<'a> {
     /// Create a new empty ShaderLib
     pub fn new() -> Self {
-        Self {
-            map: HashMap::new(),
-        }
+        Self::default()
     }
 
     /// Insert a new shader into the library under the given name
-    pub fn insert<T: Redrawable<'a, 'a> + 'a>(&mut self, name: String, shader: T) {
-        self.map.insert(name, Box::new(shader));
+    pub fn insert<T: Redrawable<'a, 'a>>(&mut self, name: String, shader: &'a T) {
+        self.map.insert(name, shader);
     }
 
     /// Get a shader from the library by name
-    pub fn get(&self, name: &str) -> Option<&(dyn Redrawable<'a, 'a> + 'a)> {
-        self.map.get(name).map(|s| s.as_ref())
+    pub fn get(&self, name: &str) -> Option<&'a dyn Redrawable<'a, 'a>> {
+        self.map.get(name).copied()
     }
 }
 

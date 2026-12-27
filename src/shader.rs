@@ -146,14 +146,14 @@ impl DropShadowShader {
     }
 }
 
-impl<'b, 'a: 'b> Redrawable<'a, 'b> for DropShadowShader {
+impl<'a> Redrawable<'a, 'a> for DropShadowShader {
     fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
         rotation: f32,
-        lib: &ShaderLib<'b>,
-    ) -> Box<dyn Draw + 'b> {
+        lib: &ShaderLib<'a>,
+    ) -> Box<dyn Draw + 'a> {
         Box::new(TexturedDraw::new(
             &self.material,
             self.area.render(pos, scale, rotation, lib),
