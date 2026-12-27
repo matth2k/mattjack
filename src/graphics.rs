@@ -40,16 +40,6 @@ pub trait Draw {
 
     /// Execute the draw call
     fn draw(&self);
-
-    /// Overide the default material before drawing
-    fn draw_with_material<'a, 'b: 'a>(&self, material: &'b Material)
-    where
-        Self: 'a,
-    {
-        gl_use_material(material);
-        self.draw();
-        gl_use_default_material();
-    }
 }
 
 impl<'a> Draw for Box<dyn Draw + 'a> {

@@ -92,7 +92,9 @@ impl<'a> Draw for TexturedDraw<'a> {
     }
 
     fn draw(&self) {
-        self.draw.draw_with_material(self.material);
+        gl_use_material(self.material);
+        self.draw.draw();
+        gl_use_default_material();
     }
 }
 
