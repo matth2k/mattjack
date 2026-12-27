@@ -2,6 +2,7 @@ use clap::Parser;
 use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
+use mattjack::shader::DropShadowShader;
 use mattjack::{Draw, Redrawable, ShaderLib, anim::Animate};
 use shoo::{Bet, Simulator};
 use std::f32;
@@ -122,7 +123,8 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
-        let lib = ShaderLib::new();
+        let mut lib = ShaderLib::new();
+        lib.insert("test_shader".to_string(), DropShadowShader::new(BLUE));
 
         loop {
             if args.fps {

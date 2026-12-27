@@ -111,7 +111,7 @@ impl Player {
         }
     }
 
-    fn make_quad() -> impl Redrawable {
+    fn make_quad() -> impl for<'a, 'b> Redrawable<'a, 'b> {
         suit_quad(256, Self::LITE_COLOR).repeat().repeat()
     }
 
@@ -258,8 +258,8 @@ impl Player {
     }
 }
 
-impl Redrawable for Player {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b> Redrawable<'a, 'b> for Player {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,

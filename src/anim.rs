@@ -9,7 +9,7 @@ use macroquad::prelude::*;
 use std::ops::{Deref, DerefMut};
 
 /// A trait for objects that can be animated
-pub trait Animate: Redrawable {
+pub trait Animate: for<'a, 'b> Redrawable<'a, 'b> {
     /// Update the animation in seconds
     fn step_anim(&mut self, _dt: f32) {}
 
@@ -113,8 +113,8 @@ impl<T: Animate> Flick<T> {
     }
 }
 
-impl<T: Animate> Redrawable for Flick<T> {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b, T: Animate> Redrawable<'a, 'b> for Flick<T> {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
@@ -227,8 +227,8 @@ impl<T: Animate> Rumble<T> {
     }
 }
 
-impl<T: Animate> Redrawable for Rumble<T> {
-    fn render<'a, 'b: 'a>(
+impl<'a, 'b, T: Animate> Redrawable<'a, 'b> for Rumble<T> {
+    fn render(
         &'a self,
         pos: Vec2,
         scale: f32,
