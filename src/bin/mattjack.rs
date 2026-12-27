@@ -125,7 +125,6 @@ fn main() {
 
         let drop_shadow_shader = DropShadowShader::new(BLUE.with_alpha(0.3));
         let mut lib = ShaderLib::new();
-        lib.insert("test_shader".to_string(), &drop_shadow_shader);
 
         loop {
             if args.fps {
@@ -139,6 +138,11 @@ fn main() {
             {
                 sim.get_strategy_mut(0).reset();
                 sim.deal_hand();
+            }
+
+            // Enables fancy shaders
+            if is_key_pressed(KeyCode::B) {
+                lib.insert("test_shader".to_string(), &drop_shadow_shader);
             }
 
             let bankroll = sim.get_bankroll(0).units();
