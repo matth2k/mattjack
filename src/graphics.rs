@@ -233,7 +233,7 @@ impl<'a> ShaderLib<'a> {
     }
 
     /// Insert a new shader into the library under the given name
-    pub fn insert<T: Redrawable<'a, 'a>>(&mut self, name: String, shader: &'a T) {
+    pub fn insert(&mut self, name: String, shader: &'a dyn Redrawable<'a, 'a>) {
         self.map.insert(name, shader);
     }
 
