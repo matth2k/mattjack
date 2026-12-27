@@ -5,6 +5,7 @@
 */
 
 use macroquad::prelude::*;
+use std::collections::HashMap;
 
 /// Implements a routine of draw calls compiled from an object with state
 pub trait Draw {
@@ -39,9 +40,16 @@ pub trait Draw {
 
     /// Execute the draw call
     fn draw(&self);
+
+    /// Overide the default material before drawing
+    fn draw_with_material<'a, 'b: 'a>(&'a self, material: &'b Material) {
+        gl_use_material(material);
+        self.draw();
+        gl_use_default_material();
+    }
 }
 
-impl Draw for Box<dyn Draw> {
+impl<'a> Draw for Box<dyn Draw + 'a> {
     fn center(&self) -> Vec2 {
         self.as_ref().center()
     }
@@ -97,20 +105,20 @@ fn draw_box(bounding_box: (Vec2, Vec2)) {
 }
 
 /// A group of objects anchored to the center of the first object inserted.
-pub struct Layer {
-    vec: Vec<Box<dyn Draw>>,
+pub struct Layer<'a> {
+    vec: Vec<Box<dyn Draw + 'a>>,
     /// Offset relative to the first inserted element
     offsets: Vec<Vec2>,
     init: Vec2,
 }
 
-impl Default for Layer {
+impl<'a> Default for Layer<'a> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl Layer {
+impl<'a> Layer<'a> {
     /// Create a new empty Layer
     pub fn new() -> Self {
         Self {
@@ -121,7 +129,7 @@ impl Layer {
     }
 
     /// Push a new item into the Layer
-    pub fn push<T: Draw + 'static>(&mut self, item: T) {
+    pub fn push<'b: 'a, T: Draw + 'b>(&mut self, item: T) {
         if self.vec.is_empty() {
             self.offsets.push(Vec2::ZERO);
             self.init = item.center();
@@ -145,7 +153,7 @@ impl Layer {
     }
 }
 
-impl Draw for Layer {
+impl<'a> Draw for Layer<'a> {
     fn center(&self) -> Vec2 {
         self.init
     }
@@ -218,10 +226,19 @@ impl Draw for Layer {
     }
 }
 
+/// A shader library whose contained objects are valid for lifetime `'b`
+pub type ShaderLib<'b> = HashMap<String, Box<dyn Redrawable + 'b>>;
+
 /// A trait for stateful elements to draw
 pub trait Redrawable {
     /// Formulate a draw call for the current state of the object
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw>;
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b>;
 }
 
 /// An empty drawable for clearing the background
@@ -888,7 +905,13 @@ impl StyledText {
 }
 
 impl Redrawable for StyledText {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        _lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         Box::new(Text::new(
             self.text.clone(),
             pos,
@@ -953,27 +976,38 @@ where
     S: Redrawable + Clone,
     T: Redrawable + Clone,
 {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
 
-        res.push(
-            self.top_left
-                .render(pos - vec2(self.spacing, self.spacing) * scale, scale, 0.0),
-        );
+        res.push(self.top_left.render(
+            pos - vec2(self.spacing, self.spacing) * scale,
+            scale,
+            0.0,
+            lib,
+        ));
         res.push(self.top_right.render(
             pos + vec2(self.spacing, -self.spacing) * scale,
             scale,
             0.0,
+            lib,
         ));
         res.push(self.bottom_left.render(
             pos + vec2(-self.spacing, self.spacing) * scale,
             scale,
             0.0,
+            lib,
         ));
         res.push(self.bottom_right.render(
             pos + vec2(self.spacing, self.spacing) * scale,
             scale,
             0.0,
+            lib,
         ));
 
         res.rotate_about_center(rotation);

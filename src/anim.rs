@@ -4,7 +4,7 @@
 
 */
 
-use crate::graphics::{Draw, Redrawable};
+use crate::graphics::{Draw, Redrawable, ShaderLib};
 use macroquad::prelude::*;
 use std::ops::{Deref, DerefMut};
 
@@ -114,11 +114,18 @@ impl<T: Animate> Flick<T> {
 }
 
 impl<T: Animate> Redrawable for Flick<T> {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         self.obj.render(
             pos + self.cur_pos * scale,
             scale,
             rotation + self.cur_rotation,
+            lib,
         )
     }
 }
@@ -221,11 +228,18 @@ impl<T: Animate> Rumble<T> {
 }
 
 impl<T: Animate> Redrawable for Rumble<T> {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         self.obj.render(
             pos + self.pos * scale,
             scale * (1.0 + self.scale),
             rotation + self.rotation,
+            lib,
         )
     }
 }

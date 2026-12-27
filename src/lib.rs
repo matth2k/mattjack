@@ -9,7 +9,7 @@ A blackjack game
 pub mod anim;
 pub mod graphics;
 mod player;
-pub use graphics::{Draw, Redrawable};
+pub use graphics::{Draw, Redrawable, ShaderLib};
 pub use player::Player;
 
 use anim::{Animate, Flick};
@@ -22,7 +22,13 @@ use std::ops::Deref;
 const PAPER_COLOR: Color = Color::from_rgba(255, 255, 238, 255);
 
 impl Redrawable for Card {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        _lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         let w = 2.5 * scale;
         let h = 3.5 * scale;
         let m = 0.1 * scale;
@@ -68,11 +74,17 @@ impl Redrawable for Card {
 impl Animate for Card {}
 
 impl Redrawable for Hand {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
         let increment = vec2(1.0, -1.0) * scale;
         for (i, card) in self.into_iter().enumerate() {
-            res.push(card.render(pos + increment * i as f32, scale, 0.0));
+            res.push(card.render(pos + increment * i as f32, scale, 0.0, lib));
         }
 
         res.rotate_about_center(rotation);
@@ -91,15 +103,21 @@ pub struct AnimatedHand {
 }
 
 impl Redrawable for AnimatedHand {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
         let increment = vec2(1.0, -1.0) * scale;
         let hand = &self.hand;
         for (i, card) in hand.into_iter().enumerate() {
-            res.push(card.render(pos + increment * i as f32, scale, 0.0));
+            res.push(card.render(pos + increment * i as f32, scale, 0.0, lib));
         }
         if let Some(last) = &self.last {
-            res.push(last.render(pos + increment * hand.len() as f32, scale, 0.0));
+            res.push(last.render(pos + increment * hand.len() as f32, scale, 0.0, lib));
         }
 
         res.rotate_about_center(rotation);
