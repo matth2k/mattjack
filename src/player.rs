@@ -7,7 +7,7 @@
 use crate::anim::{Animate, Rumble};
 use crate::graphics::{Background, Layer, Text, Triangle};
 use crate::suit_quad;
-use crate::{AnimatedHand, Draw, Redrawable};
+use crate::{AnimatedHand, Draw, Redrawable, ShaderLib};
 use macroquad::prelude::*;
 use shoo::PABasicStrategy;
 use shoo::{Bet, Card, Decision, Hand, Rules, Strategy, table::Outcome};
@@ -115,7 +115,13 @@ impl Player {
         suit_quad(256, Self::LITE_COLOR).repeat().repeat()
     }
 
-    fn render_hand_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+    fn render_hand_layer<'a>(
+        &self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'a>,
+    ) -> Layer<'a> {
         let mut res = Layer::new();
 
         let num_hands = (self.hands.len() + 1) as f32;
@@ -139,7 +145,7 @@ impl Player {
                 0.0,
                 -0.0005 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
             );
-            res.push(hand.render(cpos + arc_height, Self::CARD_SCALE * scale, rotation));
+            res.push(hand.render(cpos + arc_height, Self::CARD_SCALE * scale, rotation, lib));
             let val_txt = match hand.value() {
                 Some(val) => format!("{}", val),
                 None => "Busted!".to_string(),
@@ -180,20 +186,26 @@ impl Player {
         res
     }
 
-    fn render_dealer_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+    fn render_dealer_layer<'a>(
+        &self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'a>,
+    ) -> Layer<'a> {
         let mut res = Layer::new();
 
         let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
         if let Some(dealer) = &self.rumble {
-            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation));
+            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation, lib));
         } else if let Some(dealer) = &self.dealer {
-            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation));
+            res.push(dealer.render(dealer_pos, Self::CARD_SCALE * scale, rotation, lib));
         }
 
         res
     }
 
-    fn render_ui_layer(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer {
+    fn render_ui_layer<'a>(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer<'a> {
         let mut res = Layer::new();
 
         let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
@@ -247,12 +259,18 @@ impl Player {
 }
 
 impl Redrawable for Player {
-    fn render(&self, pos: Vec2, scale: f32, rotation: f32) -> Box<dyn Draw> {
-        let mut res = Layer::new();
+    fn render<'a, 'b: 'a>(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'b>,
+    ) -> Box<dyn Draw + 'b> {
+        let mut res: Layer<'b> = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
-        res.push(Self::make_quad().render(pos, scale, -0.2));
-        res.push(self.render_dealer_layer(pos, scale, 0.0));
-        res.push(self.render_hand_layer(pos, scale, 0.0));
+        res.push(Self::make_quad().render(pos, scale, -0.2, lib));
+        res.push(self.render_dealer_layer(pos, scale, 0.0, lib));
+        res.push(self.render_hand_layer(pos, scale, 0.0, lib));
         res.push(self.render_ui_layer(pos, scale, 0.0));
         res.rotate_about_center(rotation);
         Box::new(res)

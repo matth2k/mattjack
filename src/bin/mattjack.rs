@@ -2,7 +2,7 @@ use clap::Parser;
 use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
-use mattjack::{Draw, Redrawable, anim::Animate};
+use mattjack::{Draw, Redrawable, ShaderLib, anim::Animate};
 use shoo::{Bet, Simulator};
 use std::f32;
 
@@ -122,6 +122,8 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
+        let lib = ShaderLib::new();
+
         loop {
             if args.fps {
                 draw_fps();
@@ -142,7 +144,7 @@ fn main() {
             player.capture_user_input();
             player.update_bankroll(bankroll);
             player.step_anim(get_frame_time());
-            player.render(vec2(x, y), args.scale, 0.0).draw();
+            player.render(vec2(x, y), args.scale, 0.0, &lib).draw();
 
             if player.finished_anim() && sim.hand_in_progress() {
                 sim.continue_hand();
