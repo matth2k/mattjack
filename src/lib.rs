@@ -17,6 +17,7 @@ use anim::{Animate, Flick};
 use graphics::{BorderedRoundedRectangle, Layer, Quad, StyledText, Text};
 use macroquad::prelude::*;
 use shoo::{Card, Hand, Suit};
+use std::collections::VecDeque;
 use std::f32;
 use std::ops::Deref;
 
@@ -103,7 +104,7 @@ impl Animate for Hand {}
 #[derive(Default)]
 pub struct AnimatedHand {
     hand: Hand,
-    last: Option<Flick<Card>>,
+    dealing: VecDeque<Flick<Card>>,
     actual: Hand,
 }
 
@@ -121,8 +122,8 @@ impl<'a, 'b> Redrawable<'a, 'b> for AnimatedHand {
         for (i, card) in hand.into_iter().enumerate() {
             res.push(card.render(pos + increment * i as f32, scale, 0.0, lib));
         }
-        if let Some(last) = &self.last {
-            res.push(last.render(pos + increment * hand.len() as f32, scale, 0.0, lib));
+        for card in self.dealing.iter() {
+            res.push(card.render(pos + increment * hand.len() as f32, scale, 0.0, lib));
         }
 
         res.rotate_about_center(rotation);
@@ -132,16 +133,25 @@ impl<'a, 'b> Redrawable<'a, 'b> for AnimatedHand {
 
 impl Animate for AnimatedHand {
     fn step_anim(&mut self, dt: f32) {
-        if let Some(last) = &mut self.last {
-            last.step_anim(dt);
+        let mut fin = true;
+        for card in self.dealing.iter_mut() {
+            if fin || card.finished_anim() {
+                card.step_anim(dt);
+            }
+            fin &= card.finished_anim();
+        }
+
+        if let Some(front) = self.dealing.front()
+            && front.finished_anim()
+            && self.dealing.len() > 1
+        {
+            let card = self.dealing.pop_front().unwrap();
+            self.hand.insert(*card);
         }
     }
 
     fn finished_anim(&self) -> bool {
-        match &self.last {
-            Some(last) => last.finished_anim(),
-            None => true,
-        }
+        self.dealing.iter().all(|card| card.finished_anim())
     }
 }
 
@@ -149,10 +159,8 @@ impl AnimatedHand {
     /// Insert a card into the hand with a displacement and time length for the animation
     pub fn insert(&mut self, card: Card, dx: Vec2, spins: usize, time: f32) {
         let end_rotation = spins as f32 * f32::consts::TAU;
-        if let Some(c) = &self.last {
-            self.hand.insert(**c);
-        }
-        self.last = Some(Flick::new(dx, Vec2::ZERO, 0.0, end_rotation, time, card));
+        self.dealing
+            .push_back(Flick::new(dx, Vec2::ZERO, 0.0, end_rotation, time, card));
         self.actual.insert(card);
     }
 
@@ -163,15 +171,15 @@ impl AnimatedHand {
         }
         match self.actual.clone().split_hand() {
             Ok((h1, h2)) => {
-                let flick = self.last.as_ref().unwrap();
+                let flick = self.dealing.front().unwrap();
                 let c1 = h1.last().unwrap();
                 let c2 = h2.last().unwrap();
                 let mut a1 = AnimatedHand::default();
                 let mut a2 = AnimatedHand::default();
-                a1.last = Some(flick.new_like(c1));
+                a1.dealing = VecDeque::from([flick.new_like(c1)]);
                 a1.hand = Hand::default();
                 a1.actual = h1;
-                a2.last = Some(flick.new_like(c2));
+                a2.dealing = VecDeque::from([flick.new_like(c2)]);
                 a2.hand = Hand::default();
                 a2.actual = h2;
                 Some((a1, a2))

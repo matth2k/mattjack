@@ -279,7 +279,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
 }
 
 impl Player {
-    const DEAL_DISTANCE: Vec2 = vec2(8.0, -14.0);
+    const DEAL_DISTANCE: Vec2 = vec2(8.0, -16.0);
 
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
