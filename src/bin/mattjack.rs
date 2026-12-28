@@ -5,6 +5,7 @@ use mattjack::Player;
 use mattjack::shader::CardShadowShader;
 use mattjack::{Draw, Redrawable, ShaderLib, anim::Animate};
 use shoo::{Bet, Simulator};
+use std::cell::LazyCell;
 use std::f32;
 
 // Use from_bytes trick to package font with the binary.
@@ -128,22 +129,24 @@ fn main() {
         let y = screen_height() / 2.0;
         let mut time = 0.0;
 
-        let shader = CardShadowShader::new(
-            BLACK.with_alpha(0.5),
-            8.0 * args.scale,
-            12.0 * args.scale,
-            0.0,
-            vec2(screen_width(), screen_height()),
-        );
+        let shader = LazyCell::new(|| {
+            CardShadowShader::new(
+                BLACK.with_alpha(0.5),
+                8.0 * args.scale,
+                12.0 * args.scale,
+                0.0,
+                vec2(screen_width(), screen_height()),
+            )
+        });
         let mut lib = ShaderLib::new();
         if !args.no_fancy_gfx {
-            lib.insert("poker_drop_shadow".to_string(), &shader);
+            lib.insert("poker_drop_shadow".to_string(), &*shader);
         }
 
         loop {
             time += get_frame_time();
             if !args.no_fancy_gfx {
-                shader.set_light_pos(0.1 * time);
+                shader.set_light_pos(0.02 * time);
             }
 
             if args.fps {
