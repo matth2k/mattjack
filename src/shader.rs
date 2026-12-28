@@ -4,6 +4,7 @@
 
 */
 
+use crate::graphics::Rectangle;
 use crate::{Draw, Redrawable, Shader, ShaderLib};
 use macroquad::miniquad::{
     BlendFactor, BlendState, BlendValue, Equation, PipelineParams, UniformDesc, UniformType,
@@ -98,14 +99,14 @@ impl<'a> Draw for TexturedDraw<'a> {
     }
 }
 
-/// A GLSL shader for drop shadows
-pub struct DropShadowShader {
+/// A GLSL shader for drop shadows on playing cards
+pub struct CardShadowShader {
     material: Material,
-    color: Color,
     area: Card,
+    softness: f32,
 }
 
-impl DropShadowShader {
+impl CardShadowShader {
     const FRAGMENT: &str = r#"#version 100
     varying lowp vec4 color;
     varying lowp vec2 uv;
@@ -126,24 +127,18 @@ impl DropShadowShader {
     }
 
     /// Create a new drop shadow shader with the given parameters
-    pub fn new(color: Color) -> Self {
+    pub fn new(color: Color, softness: f32) -> Self {
         let material = Self::init_material();
         material.set_uniform("test_color", color);
         Self {
             material,
-            color,
             area: Card::ace_of_spades(),
+            softness,
         }
-    }
-
-    /// Set the color of the drop shadow
-    pub fn set_color(&mut self, color: Color) {
-        self.color = color;
-        self.material.set_uniform("test_color", color);
     }
 }
 
-impl<'a> Redrawable<'a, 'a> for DropShadowShader {
+impl<'a> Redrawable<'a, 'a> for CardShadowShader {
     fn render(
         &'a self,
         pos: Vec2,
@@ -151,14 +146,24 @@ impl<'a> Redrawable<'a, 'a> for DropShadowShader {
         rotation: f32,
         lib: &ShaderLib<'a>,
     ) -> Box<dyn Draw + 'a> {
+        let (tl, br) = self.area.render(pos, scale, rotation, lib).bounding_box();
+        let center = (tl + br) / 2.0;
+
         Box::new(TexturedDraw::new(
             &self.material,
-            self.area.render(pos, scale, rotation, lib),
+            Rectangle::new(
+                center.x,
+                center.y,
+                br.x - tl.x + self.softness * 2.0,
+                br.y - tl.y + self.softness * 2.0,
+                0.0,
+                WHITE,
+            ),
         ))
     }
 }
 
-impl<'a> Shader<'a> for DropShadowShader {
+impl<'a> Shader<'a> for CardShadowShader {
     fn material(&'a self) -> &'a Material {
         &self.material
     }

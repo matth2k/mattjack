@@ -542,7 +542,7 @@ pub struct RoundedRectangle {
 
 impl RoundedRectangle {
     /// Create a new rounded rectangle where `(x, y)` marks the center
-    fn new(
+    pub fn new(
         x: f32,
         y: f32,
         width: f32,
