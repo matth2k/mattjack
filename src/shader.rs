@@ -105,6 +105,7 @@ pub struct CardShadowShader {
     material: Material,
     area: Card,
     softness: f32,
+    color: Color,
 }
 
 impl CardShadowShader {
@@ -115,7 +116,6 @@ impl CardShadowShader {
 
     uniform lowp float u_angle;
     uniform lowp vec2 u_center;
-    uniform lowp vec4 u_color;
     uniform lowp vec2 u_resolution;
     uniform lowp float u_scale;
     uniform lowp float u_softness;
@@ -144,11 +144,13 @@ impl CardShadowShader {
 
     float calcAlpha(vec2 p) {
         float dist = sdfCard(rotate(absolutePos(pos), u_center, -u_angle));
-        return dist < 0.0 ? 1.0 : 0.2;
+        // Normalize the distance
+        float normalizedDist = dist / u_softness;
+        return clamp(1.0 - normalizedDist, 0.0, 1.0);
     }
 
     void main() {
-        gl_FragColor = vec4(u_color.rgb, calcAlpha(pos) * u_color.a);
+        gl_FragColor = vec4(color.rgb , calcAlpha(pos) * color.a);
     }"#;
 
     fn init_material() -> Material {
@@ -157,7 +159,6 @@ impl CardShadowShader {
             vec![
                 UniformDesc::new("u_angle", UniformType::Float1),
                 UniformDesc::new("u_center", UniformType::Float2),
-                UniformDesc::new("u_color", UniformType::Float4),
                 UniformDesc::new("u_resolution", UniformType::Float2),
                 UniformDesc::new("u_scale", UniformType::Float1),
                 UniformDesc::new("u_softness", UniformType::Float1),
@@ -166,15 +167,15 @@ impl CardShadowShader {
     }
 
     /// Create a new drop shadow shader with the given parameters
-    pub fn new(color: Color, softness: f32, resolution: Vec2) -> Self {
+    pub fn new(color: Color, softness: f32, screen_res: Vec2) -> Self {
         let material = Self::init_material();
-        material.set_uniform("u_color", color);
-        material.set_uniform("u_resolution", resolution);
+        material.set_uniform("u_resolution", screen_res);
         material.set_uniform("u_softness", softness);
         Self {
             material,
             area: Card::ace_of_spades(),
             softness,
+            color,
         }
     }
 }
@@ -202,7 +203,7 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
                 br.x - tl.x + self.softness * 2.0,
                 br.y - tl.y + self.softness * 2.0,
                 0.0,
-                WHITE,
+                self.color,
             ),
         ))
     }

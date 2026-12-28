@@ -124,7 +124,7 @@ fn main() {
         let y = screen_height() / 2.0;
 
         let shader = CardShadowShader::new(
-            BLUE.with_alpha(0.9),
+            BLACK.with_alpha(0.5),
             8.0 * args.scale,
             vec2(screen_width(), screen_height()),
         );
