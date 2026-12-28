@@ -58,6 +58,10 @@ struct Args {
     #[arg(short = 'j', long, default_value_t = 4)]
     msaa_samples: usize,
 
+    /// Fancy, elegant graphics with custom shaders
+    #[arg(short, long, default_value_t = false)]
+    elegant: bool,
+
     /// Test perfect basic strategy
     #[arg(short, long, default_value_t = false)]
     test: bool,
@@ -123,14 +127,19 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
-        let shader = CardShadowShader::new(
-            BLACK.with_alpha(0.5),
-            8.0 * args.scale,
-            2.0 * args.scale,
-            0.17,
-            vec2(screen_width(), screen_height()),
-        );
+        let shader;
         let mut lib = ShaderLib::new();
+        if args.elegant {
+            shader = CardShadowShader::new(
+                BLACK.with_alpha(0.5),
+                8.0 * args.scale,
+                2.0 * args.scale,
+                0.17,
+                vec2(screen_width(), screen_height()),
+            );
+
+            lib.insert("poker_drop_shadow".to_string(), &shader);
+        }
 
         loop {
             if args.fps {
@@ -144,11 +153,6 @@ fn main() {
             {
                 sim.get_strategy_mut(0).reset();
                 sim.deal_hand();
-            }
-
-            // Enables fancy shaders
-            if is_key_pressed(KeyCode::B) {
-                lib.insert("poker_drop_shadow".to_string(), &shader);
             }
 
             let bankroll = sim.get_bankroll(0).units();
