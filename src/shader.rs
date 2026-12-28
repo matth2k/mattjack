@@ -10,7 +10,6 @@ use macroquad::miniquad::{
     BlendFactor, BlendState, BlendValue, Equation, PipelineParams, UniformDesc, UniformType,
 };
 use macroquad::prelude::*;
-use shoo::Card;
 use std::collections::HashMap;
 
 /// Default Vertex GLSL shader for all materials.
@@ -140,7 +139,7 @@ impl<'a> Draw for TexturedDraw<'a> {
 /// A GLSL shader for drop shadows on playing cards
 pub struct CardShadowShader {
     material: Material,
-    area: Card,
+    area: Vec2,
     softness: f32,
     offset: Vec2,
     color: Color,
@@ -214,7 +213,7 @@ impl CardShadowShader {
         material.set_uniform("u_softness", softness);
         Self {
             material,
-            area: Card::ace_of_spades(),
+            area: vec2(2.5, 3.5),
             softness,
             offset,
             color,
@@ -228,19 +227,17 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
         pos: Vec2,
         scale: f32,
         rotation: f32,
-        lib: &ShaderLib<'a>,
+        _lib: &ShaderLib<'a>,
     ) -> Box<dyn Draw + 'a> {
-        let (tl, br) = self.area.render(pos, scale, rotation, lib).bounding_box();
         let extra = self.softness + self.offset.length();
-        // Rectangles are luckily centrally symmetric
         let mut draw = TexturedDraw::new(
             &self.material,
             Rectangle::new(
                 pos.x,
                 pos.y,
-                br.x - tl.x + extra * 2.0,
-                br.y - tl.y + extra * 2.0,
-                0.0,
+                self.area.x * scale + extra * 2.0,
+                self.area.y * scale + extra * 2.0,
+                rotation,
                 self.color,
             ),
         );

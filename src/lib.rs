@@ -28,13 +28,17 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
         pos: Vec2,
         scale: f32,
         rotation: f32,
-        _lib: &ShaderLib<'b>,
+        lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b> {
         let w = 2.5 * scale;
         let h = 3.5 * scale;
         let m = 0.1 * scale;
         let r = 0.125 * scale;
         let mut res = Layer::new();
+
+        if let Some(shadow) = lib.get("poker_drop_shadow") {
+            res.push(shadow.render(pos, scale, 0.0, lib));
+        }
 
         res.push(BorderedRoundedRectangle::new(
             pos.x,
@@ -114,11 +118,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for AnimatedHand {
         let mut res = Layer::new();
         let increment = vec2(1.0, -1.0) * scale;
         let hand = &self.hand;
-        let shadow = lib.get("poker_drop_shadow");
         for (i, card) in hand.into_iter().enumerate() {
-            if let Some(shader) = shadow {
-                res.push(shader.render(pos + increment * i as f32, scale, 0.0, lib));
-            }
             res.push(card.render(pos + increment * i as f32, scale, 0.0, lib));
         }
         if let Some(last) = &self.last {
