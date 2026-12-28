@@ -18,7 +18,7 @@ const VERTEX: &str = r#"#version 100
     attribute vec2 texcoord;
     attribute vec4 color0;
 
-    varying lowp vec2 uv;
+    varying lowp vec2 pos;
     varying lowp vec4 color;
 
     uniform mat4 Model;
@@ -27,7 +27,8 @@ const VERTEX: &str = r#"#version 100
     void main() {
         gl_Position = Projection * Model * vec4(position, 1);
         color = color0 / 255.0;
-        uv = texcoord;
+        // Output pos from 0.0 to 1.0. Top-left is (0.0, 0.0).
+        pos = vec2(gl_Position.x * 0.5 + 0.5, -gl_Position.y * 0.5 + 0.5);
     }"#;
 
 /// Initialize a GLSL fragment shader into a material
@@ -108,28 +109,68 @@ pub struct CardShadowShader {
 
 impl CardShadowShader {
     const FRAGMENT: &str = r#"#version 100
+    precision lowp float;
     varying lowp vec4 color;
-    varying lowp vec2 uv;
+    varying lowp vec2 pos;
 
-    uniform sampler2D Texture;
-    uniform lowp vec4 test_color;
+    uniform lowp float u_angle;
+    uniform lowp vec2 u_center;
+    uniform lowp vec4 u_color;
+    uniform lowp vec2 u_resolution;
+    uniform lowp float u_scale;
+    uniform lowp float u_softness;
+
+    vec2 rotate(vec2 point, vec2 center, float angle) {
+        float s = sin(angle);
+        float c = cos(angle);
+        mat2 rot = mat2(c, -s, s, c);
+        return rot * (point - center) + center;
+    }
+
+    vec2 absolutePos(vec2 pos) {
+        return pos * u_resolution;
+    }
+
+    vec2 cardDiagonal() {
+        return vec2(2.5, 3.5) * u_scale;
+    }
+
+    float sdfCard(vec2 p) {
+        vec2 b = cardDiagonal() * 0.5;
+        float r = 0.125 * u_scale;
+        vec2 q = abs(p - u_center) - b + r;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
+
+    float calcAlpha(vec2 p) {
+        float dist = sdfCard(rotate(absolutePos(pos), u_center, -u_angle));
+        return dist < 0.0 ? 1.0 : 0.2;
+    }
 
     void main() {
-        lowp vec4 tcolor = texture2D(Texture, uv);
-        gl_FragColor = vec4(test_color.rgb, tcolor.a * test_color.a);
+        gl_FragColor = vec4(u_color.rgb, calcAlpha(pos) * u_color.a);
     }"#;
 
     fn init_material() -> Material {
         compile_fragment(
             Self::FRAGMENT,
-            vec![UniformDesc::new("test_color", UniformType::Float4)],
+            vec![
+                UniformDesc::new("u_angle", UniformType::Float1),
+                UniformDesc::new("u_center", UniformType::Float2),
+                UniformDesc::new("u_color", UniformType::Float4),
+                UniformDesc::new("u_resolution", UniformType::Float2),
+                UniformDesc::new("u_scale", UniformType::Float1),
+                UniformDesc::new("u_softness", UniformType::Float1),
+            ],
         )
     }
 
     /// Create a new drop shadow shader with the given parameters
-    pub fn new(color: Color, softness: f32) -> Self {
+    pub fn new(color: Color, softness: f32, resolution: Vec2) -> Self {
         let material = Self::init_material();
-        material.set_uniform("test_color", color);
+        material.set_uniform("u_color", color);
+        material.set_uniform("u_resolution", resolution);
+        material.set_uniform("u_softness", softness);
         Self {
             material,
             area: Card::ace_of_spades(),
@@ -147,13 +188,17 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
         lib: &ShaderLib<'a>,
     ) -> Box<dyn Draw + 'a> {
         let (tl, br) = self.area.render(pos, scale, rotation, lib).bounding_box();
-        let center = (tl + br) / 2.0;
 
+        self.material.set_uniform("u_angle", rotation);
+        self.material.set_uniform("u_center", pos);
+        self.material.set_uniform("u_scale", scale);
+
+        // Rectangles are centrally symmetric
         Box::new(TexturedDraw::new(
             &self.material,
             Rectangle::new(
-                center.x,
-                center.y,
+                pos.x,
+                pos.y,
                 br.x - tl.x + self.softness * 2.0,
                 br.y - tl.y + self.softness * 2.0,
                 0.0,

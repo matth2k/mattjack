@@ -123,7 +123,11 @@ fn main() {
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
 
-        let shader = CardShadowShader::new(BLUE.with_alpha(0.3), 8.0);
+        let shader = CardShadowShader::new(
+            BLUE.with_alpha(0.9),
+            8.0 * args.scale,
+            vec2(screen_width(), screen_height()),
+        );
         let mut lib = ShaderLib::new();
 
         loop {
