@@ -84,7 +84,7 @@ impl<'a> Draw for Box<dyn Draw + 'a> {
 fn rotate_point(point: Vec2, origin: Vec2, angle: f32) -> Vec2 {
     let ang = Vec2::from_angle(angle);
     let translated = point - origin;
-    let rot = translated.rotate(ang);
+    let rot = ang.rotate(translated);
     rot + origin
 }
 
@@ -256,7 +256,7 @@ pub trait Redrawable<'a, 'b> {
 }
 
 /// A trait for redrawables with texture/material.
-/// **Note:** Shaders are not compatible with post-render scaling/rotation,
+/// **Note:** Shaders are not always compatible with post-render scaling/rotation,
 /// as often these parameters are baked into the shader uniforms.
 pub trait Shader<'a>: Redrawable<'a, 'a> {
     /// Return the material used by this shader

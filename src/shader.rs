@@ -11,6 +11,7 @@ use macroquad::miniquad::{
 };
 use macroquad::prelude::*;
 use shoo::Card;
+use std::collections::HashMap;
 
 /// Default Vertex GLSL shader for all materials.
 const VERTEX: &str = r#"#version 100
@@ -56,8 +57,8 @@ fn compile_fragment(fragment: &str, uniforms: Vec<UniformDesc>) -> Material {
 
 struct TexturedDraw<'a> {
     material: &'a Material,
-    vec2_uniforms: Vec<(&'a str, Vec2)>,
-    float_uniforms: Vec<(&'a str, f32)>,
+    vec2_uniforms: HashMap<String, Vec2>,
+    float_uniforms: HashMap<String, f32>,
     draw: Box<dyn Draw + 'a>,
 }
 
@@ -65,18 +66,18 @@ impl<'a> TexturedDraw<'a> {
     fn new<'b: 'a, T: Draw + 'b>(material: &'a Material, draw: T) -> Self {
         Self {
             material,
-            vec2_uniforms: Vec::new(),
-            float_uniforms: Vec::new(),
+            vec2_uniforms: HashMap::new(),
+            float_uniforms: HashMap::new(),
             draw: Box::new(draw),
         }
     }
 
-    fn set_vec2_uniform(&mut self, name: &'a str, value: Vec2) {
-        self.vec2_uniforms.push((name, value));
+    fn set_vec2_uniform(&mut self, name: String, value: Vec2) {
+        self.vec2_uniforms.insert(name, value);
     }
 
-    fn set_float_uniform(&mut self, name: &'a str, value: f32) {
-        self.float_uniforms.push((name, value));
+    fn set_float_uniform(&mut self, name: String, value: f32) {
+        self.float_uniforms.insert(name, value);
     }
 }
 
@@ -90,7 +91,19 @@ impl<'a> Draw for TexturedDraw<'a> {
     }
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
-        self.draw.rotate(point, angle)
+        self.draw.rotate(point, angle);
+        if let Some(ang) = self.vec2_uniforms.get_mut("u_angle") {
+            *ang += angle;
+        }
+        if let Some(ang) = self.vec2_uniforms.get_mut("u_rotation") {
+            *ang += angle;
+        }
+        if let Some(center) = self.vec2_uniforms.get_mut("u_center") {
+            let offset = *center - point;
+            let ang = Vec2::from_angle(angle);
+            let rotated = ang.rotate(offset);
+            *center = point + rotated;
+        }
     }
 
     fn color(&mut self, color: Color) {
@@ -99,10 +112,16 @@ impl<'a> Draw for TexturedDraw<'a> {
 
     fn scale(&mut self, factor: f32) {
         self.draw.scale(factor);
+        if let Some(scale) = self.float_uniforms.get_mut("u_scale") {
+            *scale *= factor;
+        }
     }
 
     fn translate(&mut self, dx: Vec2) {
         self.draw.translate(dx);
+        if let Some(center) = self.vec2_uniforms.get_mut("u_center") {
+            *center += dx;
+        }
     }
 
     fn draw(&self) {
@@ -224,9 +243,9 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
             ),
         );
 
-        draw.set_float_uniform("u_angle", rotation);
-        draw.set_vec2_uniform("u_center", pos);
-        draw.set_float_uniform("u_scale", scale);
+        draw.set_float_uniform("u_angle".to_string(), rotation);
+        draw.set_vec2_uniform("u_center".to_string(), pos);
+        draw.set_float_uniform("u_scale".to_string(), scale);
 
         Box::new(draw)
     }
