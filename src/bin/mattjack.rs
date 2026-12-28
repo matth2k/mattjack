@@ -158,10 +158,16 @@ fn main() {
             let bankroll = sim.get_bankroll(0).units();
             let player = sim.get_strategy_mut(0);
 
+            let rotation = if cfg!(feature = "debug") {
+                0.1 * player.time_since_decision()
+            } else {
+                0.0
+            };
+
             player.capture_user_input();
             player.update_bankroll(bankroll);
             player.step_anim(get_frame_time());
-            player.render(vec2(x, y), args.scale, 0.0, &lib).draw();
+            player.render(vec2(x, y), args.scale, rotation, &lib).draw();
 
             if player.finished_anim() && sim.hand_in_progress() {
                 sim.continue_hand();

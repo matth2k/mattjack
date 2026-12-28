@@ -92,10 +92,10 @@ impl<'a> Draw for TexturedDraw<'a> {
 
     fn rotate(&mut self, point: Vec2, angle: f32) {
         self.draw.rotate(point, angle);
-        if let Some(ang) = self.vec2_uniforms.get_mut("u_angle") {
+        if let Some(ang) = self.float_uniforms.get_mut("u_angle") {
             *ang += angle;
         }
-        if let Some(ang) = self.vec2_uniforms.get_mut("u_rotation") {
+        if let Some(ang) = self.float_uniforms.get_mut("u_rotation") {
             *ang += angle;
         }
         if let Some(center) = self.vec2_uniforms.get_mut("u_center") {
@@ -162,7 +162,7 @@ impl CardShadowShader {
         float s = sin(angle);
         float c = cos(angle);
         mat2 rot = mat2(c, -s, s, c);
-        return rot * (point - center) + center;
+        return rot * (point - center);
     }
 
     vec2 absolutePos(vec2 pos) {
@@ -176,12 +176,12 @@ impl CardShadowShader {
     float sdfCard(vec2 p) {
         vec2 b = cardDiagonal() * 0.5;
         float r = 0.125 * u_scale;
-        vec2 q = abs(p - u_center) - b + r;
+        vec2 q = abs(p) - b + r;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     }
 
     float calcAlpha(vec2 p) {
-        float dist = sdfCard(rotate(absolutePos(pos), u_center, -u_angle) + u_offset);
+        float dist = sdfCard(rotate(absolutePos(pos), u_center, u_angle) + u_offset);
         float t = dist / u_softness;
         return 1.0 - smoothstep(0.0, 1.0, t);
     }
