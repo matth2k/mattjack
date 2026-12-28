@@ -22,7 +22,7 @@ include = [
     "assets/icon-32.rgba",
     "assets/icon-64.rgba",
     "src/**/*.rs",
-    "screenshot.png",
+    "assets/*.png",
 ]
 
 readme = "README.md"

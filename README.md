@@ -2,9 +2,9 @@
 
 `cargo install mattjack`
 
-![screenshot](screenshot.png)
+![screenshot](assets/screenshot.png)
 
-Don't know how to play? Let the computer play for you: `mattjack -tc -a 5`
+**Don't know how to play?** Let the computer play for you: `mattjack -tc -a 5`
 
 ```
 Matt2k Blackjack
@@ -45,3 +45,14 @@ Options:
   -V, --version
           Print version
 ```
+
+# Older versions
+
+![screenshot](assets/screenshot-00.png)
+
+![screenshot](assets/screenshot-01.png)
+
+![screenshot](assets/screenshot-02.png)
+
+![screenshot](assets/screenshot.png)
+
