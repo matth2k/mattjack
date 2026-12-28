@@ -133,7 +133,7 @@ fn main() {
             shader = CardShadowShader::new(
                 BLACK.with_alpha(0.5),
                 8.0 * args.scale,
-                2.0 * args.scale,
+                15.0 * args.scale,
                 0.17,
                 vec2(screen_width(), screen_height()),
             );

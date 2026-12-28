@@ -142,6 +142,7 @@ pub struct CardShadowShader {
     material: Material,
     area: Card,
     softness: f32,
+    offset: Vec2,
     color: Color,
 }
 
@@ -181,7 +182,7 @@ impl CardShadowShader {
     }
 
     float calcAlpha(vec2 p) {
-        float dist = sdfCard(rotate(absolutePos(pos), u_center, u_angle) + u_offset);
+        float dist = sdfCard(rotate(absolutePos(pos), u_center + u_offset, u_angle));
         float t = dist / u_softness;
         return 1.0 - smoothstep(0.0, 1.0, t);
     }
@@ -215,6 +216,7 @@ impl CardShadowShader {
             material,
             area: Card::ace_of_spades(),
             softness,
+            offset,
             color,
         }
     }
@@ -229,15 +231,15 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
         lib: &ShaderLib<'a>,
     ) -> Box<dyn Draw + 'a> {
         let (tl, br) = self.area.render(pos, scale, rotation, lib).bounding_box();
-
+        let extra = self.softness + self.offset.length();
         // Rectangles are luckily centrally symmetric
         let mut draw = TexturedDraw::new(
             &self.material,
             Rectangle::new(
                 pos.x,
                 pos.y,
-                br.x - tl.x + self.softness * 2.0,
-                br.y - tl.y + self.softness * 2.0,
+                br.x - tl.x + extra * 2.0,
+                br.y - tl.y + extra * 2.0,
                 0.0,
                 self.color,
             ),
