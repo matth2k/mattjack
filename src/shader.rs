@@ -159,7 +159,7 @@ impl<'a> Redrawable<'a, 'a> for DropShadowShader {
 }
 
 impl<'a> Shader<'a> for DropShadowShader {
-    fn material(&'a mut self) -> &'a Material {
+    fn material(&'a self) -> &'a Material {
         &self.material
     }
 }

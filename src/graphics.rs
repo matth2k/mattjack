@@ -258,7 +258,7 @@ pub trait Redrawable<'a, 'b> {
 /// A trait for redrawables with texture/material
 pub trait Shader<'a>: Redrawable<'a, 'a> {
     /// Return the material used by this shader
-    fn material(&'a mut self) -> &'a Material;
+    fn material(&'a self) -> &'a Material;
 }
 
 /// An empty drawable for clearing the background
