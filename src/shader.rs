@@ -141,7 +141,7 @@ pub struct CardShadowShader {
     material: Material,
     area: Vec2,
     softness: f32,
-    offset: Vec2,
+    offset: f32,
     color: Color,
 }
 
@@ -207,8 +207,8 @@ impl CardShadowShader {
     /// Create a new drop shadow shader with the given parameters
     pub fn new(color: Color, softness: f32, offset: f32, angle: f32, screen_res: Vec2) -> Self {
         let material = Self::init_material();
-        let offset = Vec2::from_angle(angle) * offset;
-        material.set_uniform("u_offset", offset);
+        let voffset = Vec2::from_angle(angle) * offset;
+        material.set_uniform("u_offset", voffset);
         material.set_uniform("u_resolution", screen_res);
         material.set_uniform("u_softness", softness);
         Self {
@@ -218,6 +218,12 @@ impl CardShadowShader {
             offset,
             color,
         }
+    }
+
+    /// Rotate the light direction by ang
+    pub fn set_light_pos(&self, ang: f32) {
+        let offset = Vec2::from_angle(ang) * self.offset;
+        self.material.set_uniform("u_offset", offset);
     }
 }
 
@@ -229,7 +235,7 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
         rotation: f32,
         _lib: &ShaderLib<'a>,
     ) -> Box<dyn Draw + 'a> {
-        let extra = self.softness + self.offset.length();
+        let extra = self.softness + self.offset;
         let mut draw = TexturedDraw::new(
             &self.material,
             Rectangle::new(

@@ -58,9 +58,9 @@ struct Args {
     #[arg(short = 'j', long, default_value_t = 4)]
     msaa_samples: usize,
 
-    /// Fancy, elegant graphics with custom shaders
-    #[arg(short, long, default_value_t = false)]
-    elegant: bool,
+    /// Disable fancy graphics shaders
+    #[arg(short = 'e', long, default_value_t = false)]
+    no_fancy_gfx: bool,
 
     /// Test perfect basic strategy
     #[arg(short, long, default_value_t = false)]
@@ -126,22 +126,26 @@ fn main() {
 
         let x = screen_width() / 2.0;
         let y = screen_height() / 2.0;
+        let mut time = 0.0;
 
-        let shader;
+        let shader = CardShadowShader::new(
+            BLACK.with_alpha(0.5),
+            8.0 * args.scale,
+            12.0 * args.scale,
+            0.0,
+            vec2(screen_width(), screen_height()),
+        );
         let mut lib = ShaderLib::new();
-        if args.elegant {
-            shader = CardShadowShader::new(
-                BLACK.with_alpha(0.5),
-                8.0 * args.scale,
-                15.0 * args.scale,
-                0.17,
-                vec2(screen_width(), screen_height()),
-            );
-
+        if !args.no_fancy_gfx {
             lib.insert("poker_drop_shadow".to_string(), &shader);
         }
 
         loop {
+            time += get_frame_time();
+            if !args.no_fancy_gfx {
+                shader.set_light_pos(0.1 * time);
+            }
+
             if args.fps {
                 draw_fps();
             }
