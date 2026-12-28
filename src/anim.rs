@@ -62,9 +62,9 @@ impl<T: Animate> Flick<T> {
         let diff = end_pos - start_pos;
         let vlen = diff.length();
         let velocity_pos = 2.0 * vlen / duration;
-        let accel_pos = -0.98 * velocity_pos / duration;
+        let accel_pos = -0.975 * velocity_pos / duration;
         let velocity_rotation = 2.0 * (end_rotation - start_rotation) / duration;
-        let accel_rotation = -0.98 * velocity_rotation / duration;
+        let accel_rotation = -0.975 * velocity_rotation / duration;
         Self {
             start_pos,
             end_pos,

@@ -187,6 +187,19 @@ impl AnimatedHand {
             Err(_) => None,
         }
     }
+
+    /// Returns the number of cards that have been fully dealt into the hand
+    pub fn num_dealt_cards(&self) -> usize {
+        let mut count = self.hand.len();
+        if self
+            .dealing
+            .front()
+            .is_some_and(|card| card.finished_anim())
+        {
+            count += 1;
+        }
+        count
+    }
 }
 
 impl Deref for AnimatedHand {

@@ -63,16 +63,46 @@ impl std::fmt::Display for Player {
     }
 }
 
-impl Animate for Player {
-    fn step_anim(&mut self, dt: f32) {
-        // Each hand should block on the priors
-        let mut fin = true;
+impl Player {
+    /// Animate the hands after initial hands have been dealth
+    fn step_hands_anim(&mut self, dt: f32) {
+        let mut rdy = true;
         for hand in self.hands.iter_mut() {
-            if fin || hand.finished_anim() {
+            if rdy || hand.finished_anim() {
                 hand.step_anim(dt);
             }
-            fin &= hand.finished_anim();
+            rdy &= hand.finished_anim();
         }
+    }
+
+    /// Animate the initial two cards for each hand, staggered
+    fn step_initial_hands_anim(&mut self, dt: f32) {
+        let mut num_dealt = self.hands.last().map_or(0, |h| h.num_dealt_cards());
+
+        if let Some(first) = self.hands.first_mut() {
+            if first.num_dealt_cards() <= num_dealt || first.finished_anim() {
+                first.step_anim(dt);
+            }
+            num_dealt = first.num_dealt_cards();
+        }
+
+        for hand in self.hands.iter_mut().skip(1) {
+            if hand.num_dealt_cards() < num_dealt || hand.finished_anim() {
+                hand.step_anim(dt);
+            }
+            num_dealt = hand.num_dealt_cards();
+        }
+    }
+}
+
+impl Animate for Player {
+    fn step_anim(&mut self, dt: f32) {
+        if self.first_decision {
+            self.step_initial_hands_anim(dt);
+        } else {
+            self.step_hands_anim(dt);
+        }
+
         if let Some(dealer) = &mut self.dealer {
             dealer.step_anim(dt);
         }
