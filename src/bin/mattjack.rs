@@ -157,6 +157,7 @@ fn main() {
                 || (args.continuous
                     && sim.get_strategy(0).time_since_decision() >= Player::MIN_WAIT_TIME * 6.0))
                 && !sim.hand_in_progress()
+                && sim.get_strategy(0).finished_anim()
             {
                 sim.get_strategy_mut(0).reset();
                 sim.deal_hand();
