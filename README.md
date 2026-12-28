@@ -9,7 +9,7 @@ Don't know how to play? Let the computer play for you: `mattjack -tc -a 5`
 ```
 Matt2k Blackjack
 
-Usage: mattjack.exe [OPTIONS]
+Usage: mattjack [OPTIONS]
 
 Options:
   -n, --num-decks <NUM_DECKS>
@@ -32,6 +32,10 @@ Options:
           The number of times a card is spun [default: 2]
   -f, --fps
           Draw the fps count
+  -j, --msaa-samples <MSAA_SAMPLES>
+          Number of MSAA samples [default: 4]
+  -e, --no-fancy-gfx
+          Disable fancy graphics shaders
   -t, --test
           Test perfect basic strategy
   -c, --continuous
