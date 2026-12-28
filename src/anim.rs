@@ -4,11 +4,12 @@
 
 */
 
-use crate::graphics::{Draw, Redrawable, ShaderLib};
+use crate::{Draw, Redrawable, ShaderLib};
 use macroquad::prelude::*;
 use std::ops::{Deref, DerefMut};
 
-/// A trait for objects that can be animated
+/// A trait for objects that can be animated.
+/// Fulfilling Redrawable is required for deriving other Animations.
 pub trait Animate: for<'a, 'b> Redrawable<'a, 'b> {
     /// Update the animation in seconds
     fn step_anim(&mut self, _dt: f32) {}

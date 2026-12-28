@@ -223,7 +223,7 @@ impl<'a> Draw for Layer<'a> {
 /// *Create this type outside the render loop.*
 #[derive(Default)]
 pub struct ShaderLib<'a> {
-    map: HashMap<String, &'a dyn Redrawable<'a, 'a>>,
+    map: HashMap<String, &'a dyn Shader<'a>>,
 }
 
 impl<'a> ShaderLib<'a> {
@@ -233,12 +233,12 @@ impl<'a> ShaderLib<'a> {
     }
 
     /// Insert a new shader into the library under the given name
-    pub fn insert(&mut self, name: String, shader: &'a dyn Redrawable<'a, 'a>) {
+    pub fn insert(&mut self, name: String, shader: &'a dyn Shader<'a>) {
         self.map.insert(name, shader);
     }
 
     /// Get a shader from the library by name
-    pub fn get(&self, name: &str) -> Option<&'a dyn Redrawable<'a, 'a>> {
+    pub fn get(&self, name: &str) -> Option<&'a dyn Shader<'a>> {
         self.map.get(name).copied()
     }
 }
@@ -253,6 +253,12 @@ pub trait Redrawable<'a, 'b> {
         rotation: f32,
         lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b>;
+}
+
+/// A trait for redrawables with texture/material
+pub trait Shader<'a>: Redrawable<'a, 'a> {
+    /// Return the material used by this shader
+    fn material(&'a self) -> &'a Material;
 }
 
 /// An empty drawable for clearing the background

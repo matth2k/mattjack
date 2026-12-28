@@ -4,7 +4,7 @@
 
 */
 
-use crate::graphics::{Draw, Redrawable, ShaderLib};
+use crate::{Draw, Redrawable, Shader, ShaderLib};
 use macroquad::miniquad::{
     BlendFactor, BlendState, BlendValue, Equation, PipelineParams, UniformDesc, UniformType,
 };
@@ -141,11 +141,6 @@ impl DropShadowShader {
         self.color = color;
         self.material.set_uniform("test_color", color);
     }
-
-    /// Returns a reference to the underlying material
-    pub fn material(&self) -> &Material {
-        &self.material
-    }
 }
 
 impl<'a> Redrawable<'a, 'a> for DropShadowShader {
@@ -160,5 +155,11 @@ impl<'a> Redrawable<'a, 'a> for DropShadowShader {
             &self.material,
             self.area.render(pos, scale, rotation, lib),
         ))
+    }
+}
+
+impl<'a> Shader<'a> for DropShadowShader {
+    fn material(&'a self) -> &'a Material {
+        &self.material
     }
 }
