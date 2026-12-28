@@ -126,7 +126,7 @@ fn main() {
         let shader = CardShadowShader::new(
             BLACK.with_alpha(0.5),
             8.0 * args.scale,
-            0.0,
+            2.0 * args.scale,
             0.17,
             vec2(screen_width(), screen_height()),
         );
@@ -148,7 +148,7 @@ fn main() {
 
             // Enables fancy shaders
             if is_key_pressed(KeyCode::B) {
-                lib.insert("test_shader".to_string(), &shader);
+                lib.insert("poker_drop_shadow".to_string(), &shader);
             }
 
             let bankroll = sim.get_bankroll(0).units();

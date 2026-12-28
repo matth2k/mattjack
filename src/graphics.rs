@@ -255,7 +255,9 @@ pub trait Redrawable<'a, 'b> {
     ) -> Box<dyn Draw + 'b>;
 }
 
-/// A trait for redrawables with texture/material
+/// A trait for redrawables with texture/material.
+/// **Note:** Shaders are not compatible with post-render scaling/rotation,
+/// as often these parameters are baked into the shader uniforms.
 pub trait Shader<'a>: Redrawable<'a, 'a> {
     /// Return the material used by this shader
     fn material(&'a self) -> &'a Material;

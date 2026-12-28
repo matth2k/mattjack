@@ -56,6 +56,8 @@ fn compile_fragment(fragment: &str, uniforms: Vec<UniformDesc>) -> Material {
 
 struct TexturedDraw<'a> {
     material: &'a Material,
+    vec2_uniforms: Vec<(&'a str, Vec2)>,
+    float_uniforms: Vec<(&'a str, f32)>,
     draw: Box<dyn Draw + 'a>,
 }
 
@@ -63,8 +65,18 @@ impl<'a> TexturedDraw<'a> {
     fn new<'b: 'a, T: Draw + 'b>(material: &'a Material, draw: T) -> Self {
         Self {
             material,
+            vec2_uniforms: Vec::new(),
+            float_uniforms: Vec::new(),
             draw: Box::new(draw),
         }
+    }
+
+    fn set_vec2_uniform(&mut self, name: &'a str, value: Vec2) {
+        self.vec2_uniforms.push((name, value));
+    }
+
+    fn set_float_uniform(&mut self, name: &'a str, value: f32) {
+        self.float_uniforms.push((name, value));
     }
 }
 
@@ -94,6 +106,12 @@ impl<'a> Draw for TexturedDraw<'a> {
     }
 
     fn draw(&self) {
+        for (name, value) in &self.vec2_uniforms {
+            self.material.set_uniform(name, *value);
+        }
+        for (name, value) in &self.float_uniforms {
+            self.material.set_uniform(name, *value);
+        }
         gl_use_material(self.material);
         self.draw.draw();
         gl_use_default_material();
@@ -193,12 +211,8 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
     ) -> Box<dyn Draw + 'a> {
         let (tl, br) = self.area.render(pos, scale, rotation, lib).bounding_box();
 
-        self.material.set_uniform("u_angle", rotation);
-        self.material.set_uniform("u_center", pos);
-        self.material.set_uniform("u_scale", scale);
-
-        // Rectangles are centrally symmetric
-        Box::new(TexturedDraw::new(
+        // Rectangles are luckily centrally symmetric
+        let mut draw = TexturedDraw::new(
             &self.material,
             Rectangle::new(
                 pos.x,
@@ -208,7 +222,13 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
                 0.0,
                 self.color,
             ),
-        ))
+        );
+
+        draw.set_float_uniform("u_angle", rotation);
+        draw.set_vec2_uniform("u_center", pos);
+        draw.set_float_uniform("u_scale", scale);
+
+        Box::new(draw)
     }
 }
 

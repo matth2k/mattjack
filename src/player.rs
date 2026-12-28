@@ -184,11 +184,6 @@ impl Player {
             }
         }
 
-        // TODO(matth2k): Finish the shader and where it should be applied.
-        if let Some(shader) = lib.get("test_shader") {
-            res.push(shader.render(pos, Self::CARD_SCALE * scale, rotation, lib));
-        }
-
         res
     }
 
