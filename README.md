@@ -2,7 +2,7 @@
 
 `cargo install mattjack`
 
-![screenshot](assets/screenshot.png)
+![Latest screenshot](assets/screenshot.png)
 
 **Don't know how to play?** Let the computer play for you: `mattjack -tc -a 5`
 
@@ -48,11 +48,11 @@ Options:
 
 # Older versions
 
-![screenshot](assets/screenshot-00.png)
+![Nov 2026 screenshot](assets/screenshot-00.png)
 
-![screenshot](assets/screenshot-01.png)
+![early Dec 2026 screenshot](assets/screenshot-01.png)
 
-![screenshot](assets/screenshot-02.png)
+![mid Dec 2026 screenshot](assets/screenshot-02.png)
 
-![screenshot](assets/screenshot.png)
+![Latest screenshot](assets/screenshot.png)
 
