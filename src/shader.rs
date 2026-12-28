@@ -116,6 +116,7 @@ impl CardShadowShader {
 
     uniform lowp float u_angle;
     uniform lowp vec2 u_center;
+    uniform lowp vec2 u_offset;
     uniform lowp vec2 u_resolution;
     uniform lowp float u_scale;
     uniform lowp float u_softness;
@@ -143,10 +144,9 @@ impl CardShadowShader {
     }
 
     float calcAlpha(vec2 p) {
-        float dist = sdfCard(rotate(absolutePos(pos), u_center, -u_angle));
-        // Normalize the distance
-        float normalizedDist = dist / u_softness;
-        return clamp(1.0 - normalizedDist, 0.0, 1.0);
+        float dist = sdfCard(rotate(absolutePos(pos), u_center, -u_angle) + u_offset);
+        float t = dist / u_softness;
+        return 1.0 - smoothstep(0.0, 1.0, t);
     }
 
     void main() {
@@ -159,6 +159,7 @@ impl CardShadowShader {
             vec![
                 UniformDesc::new("u_angle", UniformType::Float1),
                 UniformDesc::new("u_center", UniformType::Float2),
+                UniformDesc::new("u_offset", UniformType::Float2),
                 UniformDesc::new("u_resolution", UniformType::Float2),
                 UniformDesc::new("u_scale", UniformType::Float1),
                 UniformDesc::new("u_softness", UniformType::Float1),
@@ -167,8 +168,10 @@ impl CardShadowShader {
     }
 
     /// Create a new drop shadow shader with the given parameters
-    pub fn new(color: Color, softness: f32, screen_res: Vec2) -> Self {
+    pub fn new(color: Color, softness: f32, offset: f32, angle: f32, screen_res: Vec2) -> Self {
         let material = Self::init_material();
+        let offset = Vec2::from_angle(angle) * offset;
+        material.set_uniform("u_offset", offset);
         material.set_uniform("u_resolution", screen_res);
         material.set_uniform("u_softness", softness);
         Self {
