@@ -335,7 +335,7 @@ impl FeltShader {
         vec2 i = floor(p);
         vec2 f = fract(p);
 
-        f = f * f * (3.0 - 2.0 * f);
+        f = smoothstep(0.0, 1.0, f);
 
         return mix(
             mix(rand(i), rand(i + vec2(1, 0)), f.x),
@@ -352,15 +352,15 @@ impl FeltShader {
 
         // Short diagonal fibers
         vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p;
-        float fibers = noise(q * vec2(0.8, 0.25));
+        float fibers = noise(q * vec2(1.2, 0.25));
 
         // Larger variations in the fabric
-        float patches = noise(p * 0.025);
+        float patches = noise(p * 0.023);
 
         float brightness = 1.0
             + (grain   - 0.5) * 0.09
-            + (fibers  - 0.5) * 0.12
-            + (patches - 0.5) * 0.05;
+            + (fibers  - 0.5) * 0.15
+            + (patches - 0.5) * 0.06;
 
         vec4 tex = texture2D(Texture, uv);
         gl_FragColor = vec4(tex.rgb * color.rgb * brightness, tex.a * color.a);
