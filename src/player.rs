@@ -302,7 +302,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
         let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
 
-        let quad = Self::make_quad().render(pos, scale, -0.2, lib);
+        let quad = Self::make_quad().render(pos, scale, -0.22, lib);
         if let Some(felt) = lib.get("felt") {
             let mut table_felt = felt.render(
                 pos,

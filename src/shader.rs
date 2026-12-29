@@ -358,9 +358,9 @@ impl FeltShader {
         float patches = noise(p * 0.025);
 
         float brightness = 1.0
-            + (grain   - 0.5) * 0.20
-            + (fibers  - 0.5) * 0.16
-            + (patches - 0.5) * 0.08;
+            + (grain   - 0.5) * 0.09
+            + (fibers  - 0.5) * 0.12
+            + (patches - 0.5) * 0.05;
 
         vec4 tex = texture2D(Texture, uv);
         gl_FragColor = vec4(tex.rgb * color.rgb * brightness, tex.a * color.a);
