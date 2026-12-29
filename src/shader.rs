@@ -355,7 +355,7 @@ impl FeltShader {
         float fibers = noise(q * vec2(1.2, 0.25));
 
         // Larger variations in the fabric
-        float patches = noise(p * 0.023);
+        float patches = noise(p * vec2(1.2, 1.0) * 0.012);
 
         float brightness = 1.0
             + (grain   - 0.5) * 0.09
