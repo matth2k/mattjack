@@ -148,7 +148,7 @@ fn main() {
         }
 
         loop {
-            light_angle += 0.1 * get_frame_time();
+            light_angle += 0.02 * get_frame_time();
             if !args.no_fancy_gfx {
                 shadow.set_light_pos(light_angle);
                 cushion.set_light_pos(light_angle);

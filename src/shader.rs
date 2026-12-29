@@ -237,7 +237,7 @@ impl CardShadowShader {
     }
 
     void main() {
-        gl_FragColor = vec4(color.rgb , calcAlpha(pos) * color.a);
+        gl_FragColor = vec4(color.rgb, calcAlpha(pos) * color.a);
     }"#;
 
     fn init_material() -> Material {
@@ -430,12 +430,12 @@ impl SheenShader {
         float d = dot(q, ang);
 
         float sheen = exp(-d * d * 6.0);
-        vec3 rgb = color.rgb * mix(0.92, 1.0, sheen);
+        float brightness = mix(0.92, 1.0, sheen);
 
-        float grain = rand(floor(gl_FragCoord.xy));
+        float grain = (rand(floor(gl_FragCoord.xy)) - 0.5) * mix(0.0, 0.05, sheen);
 
         vec4 tex = texture2D(Texture, uv);
-        gl_FragColor = vec4(tex.rgb * rgb + (grain - 0.5) * mix(0.0, 0.05, sheen), tex.a * color.a);
+        gl_FragColor = vec4(tex.rgb * color.rgb * brightness + grain, tex.a * color.a);
     }"#;
 
     fn init_material() -> Material {
