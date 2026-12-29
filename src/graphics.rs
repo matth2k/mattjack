@@ -4,8 +4,8 @@
 
 */
 
+use crate::shader::ShaderLib;
 use macroquad::prelude::*;
-use std::collections::HashMap;
 
 /// Implements a routine of draw calls compiled from an object with state
 pub trait Draw {
@@ -219,30 +219,6 @@ impl<'a> Draw for Layer<'a> {
     }
 }
 
-/// A shader library that can create draws with lifetime as long as the data it owns
-/// *Create this type outside the render loop.*
-#[derive(Default)]
-pub struct ShaderLib<'a> {
-    map: HashMap<String, &'a dyn Shader<'a>>,
-}
-
-impl<'a> ShaderLib<'a> {
-    /// Create a new empty ShaderLib
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Insert a new shader into the library under the given name
-    pub fn insert(&mut self, name: String, shader: &'a dyn Shader<'a>) {
-        self.map.insert(name, shader);
-    }
-
-    /// Get a shader from the library by name
-    pub fn get(&self, name: &str) -> Option<&'a dyn Shader<'a>> {
-        self.map.get(name).copied()
-    }
-}
-
 /// A trait for stateful elements with lifetime `'a` that can be drawn for lifetime `'b`.
 pub trait Redrawable<'a, 'b> {
     /// Formulate a draw call for the current state of the object
@@ -253,14 +229,6 @@ pub trait Redrawable<'a, 'b> {
         rotation: f32,
         lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b>;
-}
-
-/// A trait for redrawables with texture/material.
-/// **Note:** Shaders are not always compatible with post-render scaling/rotation,
-/// as often these parameters are baked into the shader uniforms.
-pub trait Shader<'a>: Redrawable<'a, 'a> {
-    /// Return the material used by this shader
-    fn material(&'a self) -> &'a Material;
 }
 
 /// An empty drawable for clearing the background

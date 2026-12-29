@@ -2,7 +2,7 @@ use clap::Parser;
 use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
-use mattjack::shader::CardShadowShader;
+use mattjack::shader::{CardShadowShader, FeltShader};
 use mattjack::{Draw, Redrawable, ShaderLib, anim::Animate};
 use shoo::{Bet, Simulator};
 use std::cell::LazyCell;
@@ -129,7 +129,7 @@ fn main() {
         let y = screen_height() / 2.0;
         let mut time = 0.0;
 
-        let shader = LazyCell::new(|| {
+        let shadow = LazyCell::new(|| {
             CardShadowShader::new(
                 BLACK.with_alpha(0.5),
                 8.0 * args.scale,
@@ -138,15 +138,17 @@ fn main() {
                 vec2(screen_width(), screen_height()),
             )
         });
+        let felt = LazyCell::new(FeltShader::default);
         let mut lib = ShaderLib::new();
         if !args.no_fancy_gfx {
-            lib.insert("poker_drop_shadow".to_string(), &*shader);
+            lib.insert("poker_drop_shadow".to_string(), &*shadow);
+            lib.insert("felt".to_string(), &*felt);
         }
 
         loop {
             time += get_frame_time();
             if !args.no_fancy_gfx {
-                shader.set_light_pos(0.02 * time);
+                shadow.set_light_pos(0.02 * time);
             }
 
             if args.fps {

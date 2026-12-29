@@ -10,8 +10,9 @@ pub mod anim;
 pub mod graphics;
 mod player;
 pub mod shader;
-pub use graphics::{Draw, Redrawable, Shader, ShaderLib};
+pub use graphics::{Draw, Redrawable};
 pub use player::Player;
+pub use shader::{Shader, ShaderLib};
 
 use anim::{Animate, Flick};
 use graphics::{BorderedRoundedRectangle, Layer, Quad, StyledText, Text};

@@ -5,20 +5,59 @@
 */
 
 use crate::graphics::Rectangle;
-use crate::{Draw, Redrawable, Shader, ShaderLib};
+use crate::{Draw, Redrawable};
 use macroquad::miniquad::{
     BlendFactor, BlendState, BlendValue, Equation, PipelineParams, UniformDesc, UniformType,
 };
 use macroquad::prelude::*;
 use std::collections::HashMap;
 
+/// A trait for redrawables with texture/material.
+/// **Note:** Shaders are not always compatible with post-render scaling/rotation,
+/// as often these parameters are baked into the shader uniforms.
+pub trait Shader<'a>: Redrawable<'a, 'a> {
+    /// Return the material used by this shader
+    fn material(&'a self) -> &'a Material;
+
+    /// Texturize a draw call using this shader's material
+    fn texturize(&'a self, draw: Box<dyn Draw + 'a>) -> Box<dyn Draw + 'a> {
+        Box::new(TexturedDraw::new(self.material(), draw))
+    }
+}
+
+/// A shader library that can create draws with lifetime as long as the data it owns
+/// *Create this type outside the render loop.*
+#[derive(Default)]
+pub struct ShaderLib<'a> {
+    map: HashMap<String, &'a dyn Shader<'a>>,
+}
+
+impl<'a> ShaderLib<'a> {
+    /// Create a new empty ShaderLib
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Insert a new shader into the library under the given name
+    pub fn insert(&mut self, name: String, shader: &'a dyn Shader<'a>) {
+        self.map.insert(name, shader);
+    }
+
+    /// Get a shader from the library by name
+    pub fn get(&self, name: &str) -> Option<&'a dyn Shader<'a>> {
+        self.map.get(name).copied()
+    }
+}
+
 /// Default Vertex GLSL shader for all materials.
+/// Outputs (1) color, (2) text uv, and (3) relative position from 0.0 to 1.0.
 const VERTEX: &str = r#"#version 100
     attribute vec3 position;
     attribute vec2 texcoord;
     attribute vec4 color0;
 
     varying lowp vec2 pos;
+    varying lowp vec2 uv;
     varying lowp vec4 color;
 
     uniform mat4 Model;
@@ -27,6 +66,7 @@ const VERTEX: &str = r#"#version 100
     void main() {
         gl_Position = Projection * Model * vec4(position, 1);
         color = color0 / 255.0;
+        uv = texcoord;
         // Output pos from 0.0 to 1.0. Top-left is (0.0, 0.0).
         pos = vec2(gl_Position.x * 0.5 + 0.5, -gl_Position.y * 0.5 + 0.5);
     }"#;
@@ -54,6 +94,7 @@ fn compile_fragment(fragment: &str, uniforms: Vec<UniformDesc>) -> Material {
     .expect("Failed to init drop shadow shader")
 }
 
+/// Reimplement a drawable with a custom shader material
 struct TexturedDraw<'a> {
     material: &'a Material,
     vec2_uniforms: HashMap<String, Vec2>,
@@ -62,6 +103,13 @@ struct TexturedDraw<'a> {
 }
 
 impl<'a> TexturedDraw<'a> {
+    /// Port the draw call to one with a material.
+    /// **You must provide the uniform values**
+    ///
+    /// # See also
+    ///
+    /// - [`TexturedDraw::set_vec2_uniform`]
+    /// - [`TexturedDraw::set_float_uniform`]
     fn new<'b: 'a, T: Draw + 'b>(material: &'a Material, draw: T) -> Self {
         Self {
             material,
@@ -71,10 +119,12 @@ impl<'a> TexturedDraw<'a> {
         }
     }
 
+    /// Set a vec2 valued uniform for the shader
     fn set_vec2_uniform(&mut self, name: String, value: Vec2) {
         self.vec2_uniforms.insert(name, value);
     }
 
+    /// Set a float valued uniform for the shader
     fn set_float_uniform(&mut self, name: String, value: f32) {
         self.float_uniforms.insert(name, value);
     }
@@ -148,8 +198,8 @@ pub struct CardShadowShader {
 impl CardShadowShader {
     const FRAGMENT: &str = r#"#version 100
     precision lowp float;
-    varying lowp vec4 color;
     varying lowp vec2 pos;
+    varying lowp vec4 color;
 
     uniform lowp float u_angle;
     uniform lowp vec2 u_center;
@@ -257,6 +307,98 @@ impl<'a> Redrawable<'a, 'a> for CardShadowShader {
 }
 
 impl<'a> Shader<'a> for CardShadowShader {
+    fn material(&'a self) -> &'a Material {
+        &self.material
+    }
+}
+
+/// A GLSL shader for table felt
+pub struct FeltShader {
+    material: Material,
+}
+
+impl FeltShader {
+    const FRAGMENT: &str = r#"#version 100
+    precision highp float;
+
+    varying lowp vec2 pos;
+    varying lowp vec2 uv;
+    varying lowp vec4 color;
+
+    uniform sampler2D Texture;
+
+    float rand(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+
+        f = f * f * (3.0 - 2.0 * f);
+
+        return mix(
+            mix(rand(i), rand(i + vec2(1, 0)), f.x),
+            mix(rand(i + vec2(0, 1)), rand(i + vec2(1, 1)), f.x),
+            f.y
+        );
+    }
+
+    void main() {
+         vec2 p = gl_FragCoord.xy;
+
+        // Individual grains
+        float grain = rand(floor(p));
+
+        // Short diagonal fibers
+        vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p;
+        float fibers = noise(q * vec2(0.8, 0.25));
+
+        // Larger variations in the fabric
+        float patches = noise(p * 0.025);
+
+        float brightness = 1.0
+            + (grain   - 0.5) * 0.20
+            + (fibers  - 0.5) * 0.16
+            + (patches - 0.5) * 0.08;
+
+        vec4 tex = texture2D(Texture, uv);
+        gl_FragColor = vec4(tex.rgb * color.rgb * brightness, tex.a * color.a);
+    }"#;
+
+    fn init_material() -> Material {
+        compile_fragment(Self::FRAGMENT, vec![])
+    }
+
+    /// Create a new felt shader
+    pub fn new() -> Self {
+        let material = Self::init_material();
+        Self { material }
+    }
+}
+
+impl Default for FeltShader {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<'a> Redrawable<'a, 'a> for FeltShader {
+    fn render(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        _lib: &ShaderLib<'a>,
+    ) -> Box<dyn Draw + 'a> {
+        Box::new(TexturedDraw::new(
+            &self.material,
+            Rectangle::new(pos.x, pos.y, scale, scale, rotation, WHITE),
+        ))
+    }
+}
+
+impl<'a> Shader<'a> for FeltShader {
     fn material(&'a self) -> &'a Material {
         &self.material
     }

@@ -301,7 +301,22 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
     ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
         res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
-        res.push(Self::make_quad().render(pos, scale, -0.2, lib));
+
+        let quad = Self::make_quad().render(pos, scale, -0.2, lib);
+        if let Some(felt) = lib.get("felt") {
+            let mut table_felt = felt.render(
+                pos,
+                scale * self.table_height.max(self.table_width),
+                rotation,
+                lib,
+            );
+            table_felt.color(Self::BG_COLOR);
+            res.push(table_felt);
+            res.push(felt.texturize(quad));
+        } else {
+            res.push(quad);
+        }
+
         res.push(self.render_dealer_layer(pos, scale, 0.0, lib));
         res.push(self.render_hand_layer(pos, scale, 0.0, lib));
         res.push(self.render_ui_layer(pos, scale, 0.0));
