@@ -74,6 +74,12 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
         res.push(text2);
 
         res.rotate_about_center(rotation);
+
+        if let Some(cushion) = lib.get("cushion") {
+            for draw in res.iter_mut_boxed() {
+                *draw = cushion.texturize(std::mem::take(draw));
+            }
+        }
         Box::new(res)
     }
 }

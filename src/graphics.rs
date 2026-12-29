@@ -80,6 +80,12 @@ impl<'a> Draw for Box<dyn Draw + 'a> {
     }
 }
 
+impl<'a> Default for Box<dyn Draw + 'a> {
+    fn default() -> Self {
+        Box::new(Anchor::new(0.0, 0.0))
+    }
+}
+
 /// Rotate a point about another point
 fn rotate_point(point: Vec2, origin: Vec2, angle: f32) -> Vec2 {
     let ang = Vec2::from_angle(angle);
@@ -143,6 +149,21 @@ impl<'a> Layer<'a> {
     /// Returns true if the Layer is empty
     pub fn is_empty(&self) -> bool {
         self.vec.is_empty()
+    }
+
+    /// Return an iterator over the items in the Layer
+    pub fn iter(&self) -> impl Iterator<Item = &(dyn Draw + 'a)> {
+        self.vec.iter().map(|x| x.as_ref())
+    }
+
+    /// Return a mutable iterator over the items in the Layer
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut (dyn Draw + 'a)> {
+        self.vec.iter_mut().map(|x| x.as_mut())
+    }
+
+    /// Return a mutable iterator over the boxed items in the Layer
+    pub fn iter_mut_boxed(&mut self) -> impl Iterator<Item = &mut Box<dyn Draw + 'a>> {
+        self.vec.iter_mut()
     }
 }
 

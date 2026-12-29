@@ -345,7 +345,7 @@ impl FeltShader {
     }
 
     void main() {
-         vec2 p = gl_FragCoord.xy;
+        vec2 p = gl_FragCoord.xy;
 
         // Individual grains
         float grain = rand(floor(p));
@@ -399,6 +399,81 @@ impl<'a> Redrawable<'a, 'a> for FeltShader {
 }
 
 impl<'a> Shader<'a> for FeltShader {
+    fn material(&'a self) -> &'a Material {
+        &self.material
+    }
+}
+
+/// A GLSL shader for sheen on card stock
+pub struct SheenShader {
+    material: Material,
+}
+
+impl SheenShader {
+    const FRAGMENT: &str = r#"#version 100
+    precision highp float;
+
+    varying lowp vec2 pos;
+    varying lowp vec2 uv;
+    varying lowp vec4 color;
+
+    uniform sampler2D Texture;
+    uniform float u_angle;
+
+    float rand(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    void main() {
+        vec2 q = pos - vec2(0.5, 0.8);
+        vec2 ang = vec2(cos(u_angle), sin(u_angle));
+        float d = dot(q, ang);
+
+        float sheen = exp(-d * d * 6.0);
+        vec3 rgb = color.rgb * mix(0.92, 1.0, sheen);
+
+        float grain = rand(floor(gl_FragCoord.xy));
+
+        vec4 tex = texture2D(Texture, uv);
+        gl_FragColor = vec4(tex.rgb * rgb + (grain - 0.5) * mix(0.0, 0.05, sheen), tex.a * color.a);
+    }"#;
+
+    fn init_material() -> Material {
+        compile_fragment(
+            Self::FRAGMENT,
+            vec![UniformDesc::new("u_angle", UniformType::Float1)],
+        )
+    }
+
+    /// Create a new light sheen shader
+    pub fn new(angle: f32) -> Self {
+        let material = Self::init_material();
+        material.set_uniform("u_angle", angle);
+        Self { material }
+    }
+
+    /// Set the light angle for the sheen
+    pub fn set_light_pos(&self, angle: f32) {
+        self.material.set_uniform("u_angle", angle);
+    }
+}
+
+impl<'a> Redrawable<'a, 'a> for SheenShader {
+    fn render(
+        &'a self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        _lib: &ShaderLib<'a>,
+    ) -> Box<dyn Draw + 'a> {
+        Box::new(TexturedDraw::new(
+            &self.material,
+            Rectangle::new(pos.x, pos.y, scale, scale, rotation, WHITE),
+        ))
+    }
+}
+
+impl<'a> Shader<'a> for SheenShader {
     fn material(&'a self) -> &'a Material {
         &self.material
     }

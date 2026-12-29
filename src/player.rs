@@ -182,7 +182,7 @@ impl Player {
             };
 
             if let Some(&outcome) = self.outcomes.get(i)
-                && self.dealer.as_ref().unwrap().finished_anim()
+                && self.finished_anim()
             {
                 let (color, text) = Self::outcome_color_txt(outcome);
                 let text = Text::new(
