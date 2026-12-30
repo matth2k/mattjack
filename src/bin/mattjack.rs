@@ -125,7 +125,7 @@ fn main() {
 
     macroquad::Window::from_config(conf, async move {
         set_font().await;
-        set_window_size(args.scale, width, height, 2).await;
+        set_window_size(args.scale, width, height, 32).await;
 
         // Hopefully, we get the size we requested
         let (width, height) = (screen_width(), screen_height());
