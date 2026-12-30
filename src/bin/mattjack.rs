@@ -127,9 +127,7 @@ fn main() {
         set_font().await;
         set_window_size(args.scale, width, height, 32).await;
 
-        // Hopefully, we get the size we requested
         let (width, height) = (screen_width(), screen_height());
-        sim.get_strategy_mut(0).set_canvas_size(width, height);
         let x = width / 2.0;
         let y = height / 2.0;
         let mut light_angle = 0.23;
