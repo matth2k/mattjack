@@ -92,12 +92,14 @@ async fn set_font() {
     next_frame().await;
 }
 
-async fn set_window_size(scale: f32, width: f32, height: f32) {
+async fn set_window_size(scale: f32, width: f32, height: f32, wait_time: usize) {
     let screen_width = width * scale;
     let screen_height = height * scale;
     request_new_screen_size(screen_width, screen_height);
-    next_frame().await;
-    next_frame().await;
+    for _ in 0..wait_time {
+        clear_background(BLACK);
+        next_frame().await;
+    }
 }
 
 fn main() {
@@ -123,10 +125,13 @@ fn main() {
 
     macroquad::Window::from_config(conf, async move {
         set_font().await;
-        set_window_size(args.scale, width, height).await;
+        set_window_size(args.scale, width, height, 2).await;
 
-        let x = screen_width() / 2.0;
-        let y = screen_height() / 2.0;
+        // Hopefully, we get the size we requested
+        let (width, height) = (screen_width(), screen_height());
+        sim.get_strategy_mut(0).set_canvas_size(width, height);
+        let x = width / 2.0;
+        let y = height / 2.0;
         let mut light_angle = 0.23;
 
         let shadow = LazyCell::new(|| {
@@ -135,7 +140,7 @@ fn main() {
                 8.0 * args.scale,
                 12.0 * args.scale,
                 0.23,
-                vec2(screen_width(), screen_height()),
+                vec2(width, height),
             )
         });
         let felt = LazyCell::new(FeltShader::default);

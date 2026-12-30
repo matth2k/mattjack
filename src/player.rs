@@ -537,6 +537,12 @@ impl Player {
         (self.table_width, self.table_height)
     }
 
+    /// Set the player canvas size
+    pub fn set_canvas_size(&mut self, width: f32, height: f32) {
+        self.table_width = width;
+        self.table_height = height;
+    }
+
     /// Set the player's next decision
     fn set_decision(&mut self, decision: Decision) {
         self.choice = Some(decision);
