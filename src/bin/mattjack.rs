@@ -13,7 +13,8 @@ const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
 
 /// Matt2k Blackjack
 #[derive(Parser, Debug)]
-#[command(version, long_about = None)]
+#[command(version, about = "Welcome to MattJack! \
+                   You can press ESC or Q to quit.", long_about = None)]
 struct Args {
     /// The number of decks to use in the shoe
     #[arg(short, long, default_value_t = 2)]
