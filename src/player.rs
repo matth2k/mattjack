@@ -238,7 +238,13 @@ impl Player {
         res
     }
 
-    fn render_ui_layer<'a>(&self, pos: Vec2, scale: f32, rotation: f32) -> Layer<'a> {
+    fn render_ui_layer<'a>(
+        &self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'a>,
+    ) -> Layer<'a> {
         let mut res = Layer::new();
 
         let dealer_pos = pos + vec2(0.0, -0.17 * self.table_height * scale);
@@ -274,7 +280,7 @@ impl Player {
             bankroll_pos,
             rotation,
             font_size,
-            Self::FONT_SCALE * scale * 0.9,
+            Self::FONT_SCALE * scale * 0.95,
             Self::GOLD_COLOR,
         ));
 
@@ -283,9 +289,15 @@ impl Player {
             help_pos,
             rotation,
             font_size,
-            Self::FONT_SCALE * scale * 0.7,
+            Self::FONT_SCALE * scale * 0.72,
             Self::GOLD_COLOR,
         ));
+
+        if let Some(felt) = lib.get("felt") {
+            for d in res.iter_mut_boxed() {
+                *d = felt.texturize(std::mem::take(d));
+            }
+        }
 
         res
     }
@@ -319,7 +331,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
 
         res.push(self.render_dealer_layer(pos, scale, 0.0, lib));
         res.push(self.render_hand_layer(pos, scale, 0.0, lib));
-        res.push(self.render_ui_layer(pos, scale, 0.0));
+        res.push(self.render_ui_layer(pos, scale, 0.0, lib));
         res.rotate_about_center(rotation);
         Box::new(res)
     }

@@ -155,7 +155,7 @@ fn main() {
         let felt = LazyCell::new(FeltShader::default);
         let cushion = LazyCell::new(|| SheenShader::new(0.23));
         let mut lib = ShaderLib::new();
-        let mut nolib = ShaderLib::new();
+        let nolib = ShaderLib::new();
         if !args.no_fancy_gfx {
             lib.insert("poker_drop_shadow".to_string(), &*shadow);
             lib.insert("felt".to_string(), &*felt);
