@@ -1,4 +1,5 @@
 use clap::Parser;
+use macroquad::audio::load_sound_from_bytes;
 use macroquad::miniquad::conf::Icon;
 use macroquad::prelude::*;
 use mattjack::Player;
@@ -10,6 +11,7 @@ use std::f32;
 
 // Use from_bytes trick to package font with the binary.
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Code2000-rdLO.ttf");
+const SND_BOING: &[u8] = include_bytes!("../../assets/boing2.wav");
 
 /// Matt2k Blackjack
 #[derive(Parser, Debug)]
@@ -139,6 +141,10 @@ fn main() {
     );
 
     macroquad::Window::from_config(conf, async move {
+        let sound = load_sound_from_bytes(SND_BOING)
+            .await
+            .expect("Failed to load sound from bytes");
+        sim.get_strategy_mut(0).set_sound(sound);
         set_font().await;
         set_window_size(args.scale, width, height, 2).await;
         let mut light_angle = -0.23;

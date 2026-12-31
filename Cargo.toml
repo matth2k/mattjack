@@ -34,5 +34,6 @@ macroquad = "0.4.16"
 shoo = "0.11.1"
 
 [features]
-default = [ ]
+default = [ "sound" ]
 debug = [ ]
+sound = [ "macroquad/audio" ]

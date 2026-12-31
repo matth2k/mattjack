@@ -18,6 +18,13 @@ pub trait Animate: for<'a, 'b> Redrawable<'a, 'b> {
     fn finished_anim(&self) -> bool {
         true
     }
+
+    /// Steps and checks if the animation is finished
+    fn step_and_check(&mut self, dt: f32) -> bool {
+        let was_finished = self.finished_anim();
+        self.step_anim(dt);
+        !was_finished && self.finished_anim()
+    }
 }
 
 /// 2nd order movement between two points emulating flicking a card

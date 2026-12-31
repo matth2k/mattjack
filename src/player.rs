@@ -8,6 +8,7 @@ use crate::anim::{Animate, Rumble};
 use crate::graphics::{Background, Layer, Text, Triangle};
 use crate::suit_quad;
 use crate::{AnimatedHand, Draw, Redrawable, ShaderLib};
+use macroquad::audio::{Sound, play_sound_once};
 use macroquad::prelude::*;
 use shoo::PABasicStrategy;
 use shoo::{Bet, Card, Decision, Hand, Rules, Strategy, table::Outcome};
@@ -55,6 +56,8 @@ pub struct Player {
     shuffled: bool,
     /// Time since last decision
     time_since_decision: f32,
+    /// A sound to play
+    snd: Option<Sound>,
 }
 
 impl std::fmt::Display for Player {
@@ -69,7 +72,11 @@ impl Player {
         let mut rdy = true;
         for hand in self.hands.iter_mut() {
             if rdy || hand.finished_anim() {
-                hand.step_anim(dt);
+                if hand.step_and_check(dt)
+                    && let Some(snd) = &self.snd
+                {
+                    play_sound_once(snd);
+                }
             }
             rdy &= hand.finished_anim();
         }
@@ -88,7 +95,11 @@ impl Player {
 
         for hand in self.hands.iter_mut().skip(1) {
             if hand.num_dealt_cards() < num_dealt || hand.finished_anim() {
-                hand.step_anim(dt);
+                if hand.step_and_check(dt)
+                    && let Some(snd) = &self.snd
+                {
+                    play_sound_once(snd);
+                }
             }
             num_dealt = hand.num_dealt_cards();
         }
@@ -541,12 +552,18 @@ impl Player {
             last_was_double: false,
             shuffled: false,
             time_since_decision: 0.0,
+            snd: None,
         }
     }
 
     /// Get the player canvas size
     pub fn get_canvas_size(&self) -> (f32, f32) {
         (self.table_width, self.table_height)
+    }
+
+    /// Set the sound to play when a card is dealt
+    pub fn set_sound(&mut self, snd: Sound) {
+        self.snd = Some(snd);
     }
 
     /// Set the player's next decision
