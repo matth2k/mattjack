@@ -28,7 +28,7 @@ pub struct Player {
     /// Animation time duration,
     card_anim_duration: f32,
     /// Number of spins for the animation
-    card_num_spins: usize,
+    card_num_spins: f32,
     /// Width of the table (relative to  base scale)
     table_width: f32,
     /// Height of the table (relative to base scale)
@@ -326,7 +326,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
 }
 
 impl Player {
-    const DEAL_DISTANCE: Vec2 = vec2(8.0, -16.0);
+    const DEAL_DISTANCE: Vec2 = vec2(8.0, -20.0);
 
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
@@ -501,7 +501,7 @@ impl Player {
         num_hands: usize,
         rules: Rules,
         card_anim_duration: f32,
-        card_num_spins: usize,
+        card_num_spins: f32,
         use_bot: bool,
     ) -> Self {
         let bot: Option<Box<dyn Strategy>> = if use_bot {

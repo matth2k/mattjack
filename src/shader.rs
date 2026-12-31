@@ -275,6 +275,11 @@ impl CardShadowShader {
         let offset = Vec2::from_angle(ang) * self.offset;
         self.material.set_uniform("u_offset", offset);
     }
+
+    /// Set the screen resolution for the shader
+    pub fn set_screen_res(&self, res: Vec2) {
+        self.material.set_uniform("u_resolution", res);
+    }
 }
 
 impl<'a> Redrawable<'a, 'a> for CardShadowShader {
@@ -429,10 +434,10 @@ impl SheenShader {
         vec2 ang = vec2(cos(u_angle), sin(u_angle));
         float d = dot(q, ang);
 
-        float sheen = exp(-d * d * 6.0);
-        float brightness = mix(0.92, 1.0, sheen);
+        float sheen = exp(-d * d * 8.0);
+        float brightness = mix(0.89, 1.0, sheen);
 
-        float grain = (rand(floor(gl_FragCoord.xy)) - 0.5) * mix(0.0, 0.05, sheen);
+        float grain = (rand(floor(gl_FragCoord.xy)) - 0.5) * mix(0.0, 0.07, sheen);
 
         vec4 tex = texture2D(Texture, uv);
         gl_FragColor = vec4(tex.rgb * color.rgb * brightness + grain, tex.a * color.a);

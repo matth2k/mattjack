@@ -48,8 +48,8 @@ struct Args {
     duration: f32,
 
     /// The number of times a card is spun
-    #[arg(short, long, default_value_t = 2)]
-    rotations: usize,
+    #[arg(short, long, default_value_t = 2.25)]
+    rotations: f32,
 
     /// Draw the fps count
     #[arg(short, long, default_value_t = false)]
@@ -72,10 +72,12 @@ struct Args {
     continuous: bool,
 }
 
-fn get_window_conf(msaa_samples: usize) -> Conf {
+fn get_window_conf(msaa_samples: usize, scale: f32, width: f32, height: f32) -> Conf {
     Conf {
         window_title: "Matt2k Blackjack".to_string(),
         sample_count: msaa_samples as i32,
+        window_width: (width * scale) as i32,
+        window_height: (height * scale) as i32,
         icon: Some(Icon {
             small: include_bytes!("../../assets/icon-16.rgba").to_owned(),
             medium: include_bytes!("../../assets/icon-32.rgba").to_owned(),
@@ -121,16 +123,12 @@ fn main() {
     );
     let (width, height) = player.get_canvas_size();
     let mut sim = Simulator::new(player, Bet::from(args.bankroll), rules);
-    let conf = get_window_conf(args.msaa_samples);
+    let conf = get_window_conf(args.msaa_samples, args.scale, width, height);
 
     macroquad::Window::from_config(conf, async move {
         set_font().await;
-        set_window_size(args.scale, width, height, 32).await;
-
-        let (width, height) = (screen_width(), screen_height());
-        let x = width / 2.0;
-        let y = height / 2.0;
-        let mut light_angle = 0.23;
+        set_window_size(args.scale, width, height, 2).await;
+        let mut light_angle = -0.23;
 
         let shadow = LazyCell::new(|| {
             CardShadowShader::new(
@@ -151,9 +149,19 @@ fn main() {
         }
 
         loop {
-            light_angle += 0.02 * get_frame_time();
+            light_angle += if cfg!(feature = "debug") {
+                0.2 * get_frame_time()
+            } else {
+                0.01 * get_frame_time()
+            };
+
+            let (width, height) = (screen_width(), screen_height());
+            let x = width / 2.0;
+            let y = height / 2.0;
+
             if !args.no_fancy_gfx {
                 shadow.set_light_pos(light_angle);
+                shadow.set_screen_res(vec2(width, height));
                 cushion.set_light_pos(light_angle);
             }
 

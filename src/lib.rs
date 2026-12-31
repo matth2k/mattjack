@@ -164,10 +164,10 @@ impl Animate for AnimatedHand {
 
 impl AnimatedHand {
     /// Insert a card into the hand with a displacement and time length for the animation
-    pub fn insert(&mut self, card: Card, dx: Vec2, spins: usize, time: f32) {
-        let end_rotation = spins as f32 * f32::consts::TAU;
+    pub fn insert(&mut self, card: Card, dx: Vec2, spins: f32, time: f32) {
+        let rotation = spins * f32::consts::TAU;
         self.dealing
-            .push_back(Flick::new(dx, Vec2::ZERO, 0.0, end_rotation, time, card));
+            .push_back(Flick::new(dx, Vec2::ZERO, -rotation, 0.0, time, card));
         self.actual.insert(card);
     }
 
