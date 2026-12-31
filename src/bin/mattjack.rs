@@ -55,6 +55,10 @@ struct Args {
     #[arg(short, long, default_value_t = false)]
     fps: bool,
 
+    /// Start the game in fullscreen
+    #[arg(short = 'x', long, default_value_t = false)]
+    fullscreen: bool,
+
     /// Number of MSAA samples
     #[arg(short = 'j', long, default_value_t = 4)]
     msaa_samples: usize,
@@ -72,12 +76,19 @@ struct Args {
     continuous: bool,
 }
 
-fn get_window_conf(msaa_samples: usize, scale: f32, width: f32, height: f32) -> Conf {
+fn get_window_conf(
+    msaa_samples: usize,
+    scale: f32,
+    width: f32,
+    height: f32,
+    fullscreen: bool,
+) -> Conf {
     Conf {
         window_title: "Matt2k Blackjack".to_string(),
         sample_count: msaa_samples as i32,
         window_width: (width * scale) as i32,
         window_height: (height * scale) as i32,
+        fullscreen,
         icon: Some(Icon {
             small: include_bytes!("../../assets/icon-16.rgba").to_owned(),
             medium: include_bytes!("../../assets/icon-32.rgba").to_owned(),
@@ -119,7 +130,13 @@ fn main() {
     );
     let (width, height) = player.get_canvas_size();
     let mut sim = Simulator::new(player, Bet::from(args.bankroll), rules);
-    let conf = get_window_conf(args.msaa_samples, args.scale, width, height);
+    let conf = get_window_conf(
+        args.msaa_samples,
+        args.scale,
+        width,
+        height,
+        args.fullscreen,
+    );
 
     macroquad::Window::from_config(conf, async move {
         set_font().await;
@@ -200,6 +217,10 @@ fn main() {
 
             if player.finished_anim() && sim.hand_in_progress() {
                 sim.continue_hand();
+            }
+
+            if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Q) {
+                break;
             }
 
             next_frame().await
