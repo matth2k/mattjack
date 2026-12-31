@@ -142,19 +142,19 @@ fn main() {
     macroquad::Window::from_config(conf, async move {
         set_font().await;
         set_window_size(args.scale, width, height, 2).await;
-        let mut light_angle = -0.23;
+        let mut light_angle = 1.9;
 
         let shadow = LazyCell::new(|| {
             CardShadowShader::new(
                 BLACK.with_alpha(0.5),
                 8.0 * args.scale,
                 12.0 * args.scale,
-                0.23,
+                1.9,
                 vec2(width, height),
             )
         });
         let felt = LazyCell::new(FeltShader::default);
-        let cushion = LazyCell::new(|| SheenShader::new(0.23));
+        let cushion = LazyCell::new(|| SheenShader::new(1.9));
         let mut lib = ShaderLib::new();
         let nolib = ShaderLib::new();
         if !args.no_fancy_gfx {
@@ -167,7 +167,7 @@ fn main() {
             light_angle += if cfg!(feature = "debug") {
                 0.2 * get_frame_time()
             } else {
-                0.01 * get_frame_time()
+                0.02 * get_frame_time()
             };
 
             let (width, height) = (screen_width(), screen_height());
