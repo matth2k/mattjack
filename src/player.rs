@@ -245,7 +245,7 @@ impl Player {
         let help_pos = pos + vec2(0.0, 0.45 * self.table_height * scale);
         let bankroll_pos = pos
             + vec2(
-                -0.4 * self.table_height * scale,
+                -0.37 * self.table_height * scale,
                 -0.4 * self.table_height * scale,
             );
         let shuffled_pos = dealer_pos
@@ -306,7 +306,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
         if let Some(felt) = lib.get("felt") {
             let mut table_felt = felt.render(
                 pos,
-                scale * self.table_height.max(self.table_width),
+                scale * self.table_height.max(self.table_width) * 1.42,
                 rotation,
                 lib,
             );

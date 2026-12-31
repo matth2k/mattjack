@@ -40,7 +40,7 @@ struct Args {
     wager: usize,
 
     /// The resolution scale of the game
-    #[arg(short, long, default_value_t = 1.0)]
+    #[arg(short, long, default_value_t = 1.05)]
     scale: f32,
 
     /// The animation duration for card movements
@@ -106,16 +106,12 @@ async fn set_window_size(scale: f32, width: f32, height: f32, wait_time: usize) 
 
 fn main() {
     let args = Args::parse();
-    let rules = shoo::Rules::pennsylvania(
-        args.num_decks,
-        args.penetration,
-        args.max_split_level,
-        args.amount_hands,
-    );
+    let rules =
+        shoo::Rules::pennsylvania(args.num_decks, args.penetration, args.max_split_level, 6);
     let player = Player::new(
         args.bankroll,
         Bet::from(args.wager),
-        args.amount_hands,
+        args.amount_hands.min(rules.max_no_hands),
         rules.clone(),
         args.duration,
         args.rotations,
@@ -165,10 +161,6 @@ fn main() {
                 cushion.set_light_pos(light_angle);
             }
 
-            if args.fps {
-                draw_fps();
-            }
-
             if (is_key_pressed(KeyCode::Space)
                 || (args.continuous
                     && sim.get_strategy(0).time_since_decision() >= Player::MIN_WAIT_TIME * 6.0))
@@ -191,7 +183,20 @@ fn main() {
             player.capture_user_input();
             player.update_bankroll(bankroll);
             player.step_anim(get_frame_time());
-            player.render(vec2(x, y), args.scale, rotation, &lib).draw();
+            player
+                .render(
+                    vec2(x, y),
+                    args.scale
+                        * (width / player.get_canvas_size().0)
+                            .min(height / player.get_canvas_size().1),
+                    rotation,
+                    &lib,
+                )
+                .draw();
+
+            if args.fps {
+                draw_fps();
+            }
 
             if player.finished_anim() && sim.hand_in_progress() {
                 sim.continue_hand();
