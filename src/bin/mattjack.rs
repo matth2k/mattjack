@@ -155,6 +155,7 @@ fn main() {
         let felt = LazyCell::new(FeltShader::default);
         let cushion = LazyCell::new(|| SheenShader::new(0.23));
         let mut lib = ShaderLib::new();
+        let mut nolib = ShaderLib::new();
         if !args.no_fancy_gfx {
             lib.insert("poker_drop_shadow".to_string(), &*shadow);
             lib.insert("felt".to_string(), &*felt);
@@ -197,6 +198,12 @@ fn main() {
                 0.0
             };
 
+            let slib = if is_key_down(KeyCode::Z) {
+                &nolib
+            } else {
+                &lib
+            };
+
             player.capture_user_input();
             player.update_bankroll(bankroll);
             player.step_anim(get_frame_time());
@@ -207,7 +214,7 @@ fn main() {
                         * (width / player.get_canvas_size().0)
                             .min(height / player.get_canvas_size().1),
                     rotation,
-                    &lib,
+                    slib,
                 )
                 .draw();
 
