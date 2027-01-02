@@ -170,7 +170,7 @@ impl Player {
 
         res.push(Self::make_quad().render(pos, scale, -0.22, lib));
         res.push(Text::new(
-            "BLACKJACK".to_string(),
+            "MATTJACK".to_string(),
             pos + vec2(0.0, 0.0),
             rotation,
             48,

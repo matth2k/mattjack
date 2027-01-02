@@ -85,7 +85,7 @@ fn get_window_conf(
     fullscreen: bool,
 ) -> Conf {
     Conf {
-        window_title: "Matt2k Blackjack".to_string(),
+        window_title: "Mattjack".to_string(),
         sample_count: msaa_samples as i32,
         window_width: (width * scale) as i32,
         window_height: (height * scale) as i32,
