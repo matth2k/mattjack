@@ -24,6 +24,22 @@ use std::ops::Deref;
 
 const PAPER_COLOR: Color = Color::from_rgba(255, 255, 238, 255);
 
+fn suit_color(suit: Suit) -> Color {
+    match suit {
+        Suit::Heart | Suit::Diamond => RED,
+        Suit::Spade | Suit::Club => BLACK,
+    }
+}
+
+fn suit_text(suit: Suit) -> String {
+    match suit {
+        Suit::Heart => "♥".to_string(),
+        Suit::Diamond => "♦".to_string(),
+        Suit::Spade => "♠".to_string(),
+        Suit::Club => "♣".to_string(),
+    }
+}
+
 impl<'a, 'b> Redrawable<'a, 'b> for Card {
     fn render(
         &'a self,
@@ -34,7 +50,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
     ) -> Box<dyn Draw + 'b> {
         let w = 2.5 * scale;
         let h = 3.5 * scale;
-        let m = 0.1 * scale;
+        let m = 0.05 * scale;
         let r = 0.125 * scale;
         let mut res = Layer::new();
 
@@ -53,25 +69,41 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
         ));
 
         let rank = self.rank().to_string();
-        let suit = match self.suit() {
-            Suit::Heart => "♥".to_string(),
-            Suit::Diamond => "♦".to_string(),
-            Suit::Spade => "♠".to_string(),
-            Suit::Club => "♣".to_string(),
-        };
-        let font_color = match self.suit() {
-            Suit::Heart | Suit::Diamond => RED,
-            Suit::Spade | Suit::Club => BLACK,
-        };
+        let suit = suit_text(self.suit());
 
+        let font_color = suit_color(self.suit());
         let font_size = 32;
-        let font_scale = 0.02 * scale;
+        let font_scale = 0.017 * scale;
         let font_len = font_size as f32 * font_scale / 2.0;
-        let text_pos = pos - vec2(w / 2.0, h / 2.0) + vec2(m, m) + vec2(font_len, font_len);
-        let text = Text::new(rank, text_pos, 0.0, font_size, font_scale, font_color);
-        let text2 = text.new_like(suit, vec2(0.0, 1.1 * font_size as f32 * font_scale));
-        res.push(text);
-        res.push(text2);
+        let text_pos = pos - vec2(w / 2.0, h / 2.0) + vec2(m, 2.0 * m) + vec2(font_len, font_len);
+
+        let mut rank = Text::new(rank, text_pos, 0.0, font_size, font_scale, font_color);
+        let mut suit = Text::new(
+            suit,
+            text_pos + vec2(0.0, 0.85 * font_size as f32 * font_scale),
+            0.0,
+            font_size,
+            0.85 * font_scale,
+            font_color,
+        );
+        res.push(rank.clone());
+        res.push(suit.clone());
+
+        rank.rotate(pos, f32::consts::PI);
+        suit.rotate(pos, f32::consts::PI);
+        res.push(rank);
+        res.push(suit);
+
+        if *self == Card::ace_of_spades() {
+            res.push(Text::new(
+                "♠".to_string(),
+                pos,
+                0.0,
+                font_size * 3,
+                font_scale * 0.9,
+                font_color,
+            ));
+        }
 
         res.rotate_about_center(rotation);
 
