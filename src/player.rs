@@ -223,7 +223,7 @@ impl Player {
             let cpos = hand_pos - i as f32 * hand_offset;
             let arc_height = vec2(
                 0.0,
-                -0.0005 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
+                -0.0007 * (cpos.x - pos.x) * (cpos.x - pos.x) / (scale * scale),
             );
             res.push(hand.render(cpos + arc_height, Self::CARD_SCALE * scale, rotation, lib));
             let val_txt = match hand.value() {

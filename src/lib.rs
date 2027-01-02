@@ -257,7 +257,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for AnimatedHand {
         lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
-        let increment = vec2(0.7, -0.7) * scale;
+        let increment = vec2(0.8, -0.8) * scale;
         let hand = &self.hand;
         for (i, card) in hand.into_iter().enumerate() {
             res.push(card.render(pos + increment * i as f32, scale, 0.0, lib));
