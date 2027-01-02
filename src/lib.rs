@@ -26,8 +26,8 @@ const PAPER_COLOR: Color = Color::from_rgba(255, 255, 238, 255);
 
 fn suit_color(suit: Suit) -> Color {
     match suit {
-        Suit::Heart | Suit::Diamond => RED,
-        Suit::Spade | Suit::Club => BLACK,
+        Suit::Heart | Suit::Diamond => Color::from_rgba(209, 23, 27, 255),
+        Suit::Spade | Suit::Club => Color::from_rgba(16, 16, 16, 255),
     }
 }
 

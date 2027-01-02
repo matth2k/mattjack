@@ -126,6 +126,7 @@ impl Player {
     const BG_COLOR: Color = Color::from_rgba(53, 101, 77, 255);
     const LITE_COLOR: Color = Color::from_rgba(70, 128, 90, 255);
     const GOLD_COLOR: Color = Color::from_rgba(212, 175, 55, 255);
+    const RED_COLOR: Color = Color::from_rgba(120, 32, 42, 255);
 
     const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double    F: Split";
 
@@ -143,6 +144,55 @@ impl Player {
 
     fn make_quad() -> impl for<'a, 'b> Redrawable<'a, 'b> {
         suit_quad(256, Self::LITE_COLOR).repeat().repeat()
+    }
+
+    fn render_table_layer<'a>(
+        &self,
+        pos: Vec2,
+        scale: f32,
+        rotation: f32,
+        lib: &ShaderLib<'a>,
+    ) -> Layer<'a> {
+        let mut res = Layer::new();
+
+        res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
+
+        if let Some(felt) = lib.get("felt") {
+            let mut table_felt = felt.render(
+                pos,
+                scale * self.table_height.max(self.table_width) * 1.42,
+                rotation,
+                lib,
+            );
+            table_felt.color(Self::BG_COLOR);
+            res.push(table_felt)
+        }
+
+        res.push(Self::make_quad().render(pos, scale, -0.22, lib));
+        res.push(Text::new(
+            "BLACKJACK".to_string(),
+            pos + vec2(0.0, 0.0),
+            rotation,
+            48,
+            Self::FONT_SCALE * scale,
+            Self::GOLD_COLOR,
+        ));
+        res.push(Text::new(
+            "PAYS 3 TO 2".to_string(),
+            pos + vec2(0.0, 48.0 * Self::FONT_SCALE * scale),
+            rotation,
+            32,
+            Self::FONT_SCALE * scale,
+            Self::RED_COLOR,
+        ));
+
+        if let Some(felt) = lib.get("felt") {
+            for d in res.iter_mut_boxed().skip(2) {
+                *d = felt.texturize(std::mem::take(d));
+            }
+        }
+
+        res
     }
 
     fn render_hand_layer<'a>(
@@ -312,23 +362,8 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
         lib: &ShaderLib<'b>,
     ) -> Box<dyn Draw + 'b> {
         let mut res = Layer::new();
-        res.push(Background::new(pos.x, pos.y, Self::BG_COLOR));
 
-        let quad = Self::make_quad().render(pos, scale, -0.22, lib);
-        if let Some(felt) = lib.get("felt") {
-            let mut table_felt = felt.render(
-                pos,
-                scale * self.table_height.max(self.table_width) * 1.42,
-                rotation,
-                lib,
-            );
-            table_felt.color(Self::BG_COLOR);
-            res.push(table_felt);
-            res.push(felt.texturize(quad));
-        } else {
-            res.push(quad);
-        }
-
+        res.push(self.render_table_layer(pos, scale, 0.0, lib));
         res.push(self.render_dealer_layer(pos, scale, 0.0, lib));
         res.push(self.render_hand_layer(pos, scale, 0.0, lib));
         res.push(self.render_ui_layer(pos, scale, 0.0, lib));
