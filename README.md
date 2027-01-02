@@ -56,4 +56,6 @@ Options:
 
 ![late Dec 2026 screenshot](assets/screenshot-03.png)
 
+![Jan 2027 screenshot](assets/screenshot-04.png)
+
 ![Latest screenshot](assets/screenshot.png)
