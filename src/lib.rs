@@ -80,7 +80,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
         let mut rank = Text::new(rank, text_pos, 0.0, font_size, font_scale, font_color);
         let mut suit = Text::new(
             suit,
-            text_pos + vec2(0.0, 0.85 * font_size as f32 * font_scale),
+            text_pos + vec2(0.0, 0.92 * font_size as f32 * font_scale),
             0.0,
             font_size,
             0.85 * font_scale,
