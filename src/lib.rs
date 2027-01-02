@@ -17,7 +17,7 @@ pub use shader::{Shader, ShaderLib};
 use anim::{Animate, Flick};
 use graphics::{BorderedRoundedRectangle, Layer, Quad, StyledText, Text};
 use macroquad::prelude::*;
-use shoo::{Card, Hand, Suit};
+use shoo::{Card, Hand, Rank, Suit};
 use std::collections::VecDeque;
 use std::f32;
 use std::ops::Deref;
@@ -37,6 +37,79 @@ fn suit_text(suit: Suit) -> String {
         Suit::Diamond => "♦".to_string(),
         Suit::Spade => "♠".to_string(),
         Suit::Club => "♣".to_string(),
+    }
+}
+
+struct Pip {
+    x: f32,
+    y: f32,
+    inverted: bool,
+}
+
+#[rustfmt::skip]
+fn pip_layout(rank: Rank) -> &'static [Pip] {
+    match rank {
+        Rank::Ace | Rank::King | Rank::Queen | Rank::Jack => &[],
+        Rank::Ten =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+                            Pip {x: 0.0, y: -0.66, inverted: false},
+            Pip {x: -1.0, y: -0.33, inverted: false}, Pip {x: 1.0, y: -0.33, inverted: false},
+            Pip {x: -1.0, y: 0.33, inverted: true}, Pip {x: 1.0, y: 0.33, inverted: true},
+                            Pip {x: 0.0, y: 0.66, inverted: true},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true},
+            ],
+        Rank::Nine =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+            Pip {x: -1.0, y: -0.33, inverted: false}, Pip {x: 1.0, y: -0.33, inverted: false},
+                                Pip {x: 0.0, y: 0.0, inverted: false},
+            Pip {x: -1.0, y: 0.33, inverted: true}, Pip {x: 1.0, y: 0.33, inverted: true},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true},
+            ],
+        Rank::Eight =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+                            Pip {x: 0.0, y: -0.5, inverted: false},
+            Pip {x: -1.0, y: 0.0, inverted: false}, Pip {x: 1.0, y: 0.0, inverted: false},
+                            Pip {x: 0.0, y: 0.5, inverted: true},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true}
+            ],
+        Rank::Seven =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+                            Pip {x: 0.0, y: -0.5, inverted: false},
+            Pip {x: -1.0, y: 0.0, inverted: false}, Pip {x: 1.0, y: 0.0, inverted: false},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true}
+            ],
+        Rank::Six =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+            Pip {x: -1.0, y: 0.0, inverted: false}, Pip {x: 1.0, y: 0.0, inverted: false},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true}
+            ],
+        Rank::Five =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+                            Pip {x: 0.0, y: 0.0, inverted: false},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true}
+            ],
+        Rank::Four =>
+            &[
+            Pip {x: -1.0, y: -1.0, inverted: false}, Pip {x: 1.0, y: -1.0, inverted: false},
+            Pip {x: -1.0, y: 1.0, inverted: true}, Pip {x: 1.0, y: 1.0, inverted: true}
+            ],
+        Rank::Three =>
+            &[
+            Pip {x: 0.0, y: -1.0, inverted: false},
+            Pip {x: 0.0, y: 0.0, inverted: false},
+            Pip {x: 0.0, y: 1.0, inverted: true}
+            ],
+        Rank::Two =>
+            &[
+            Pip {x: 0.0, y: -1.0, inverted: false},
+            Pip {x: 0.0, y: 1.0, inverted: true}
+            ],
     }
 }
 
@@ -73,17 +146,25 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
 
         let font_color = suit_color(self.suit());
         let font_size = 32;
-        let font_scale = 0.017 * scale;
+        let font_scale = 0.02 * scale;
         let font_len = font_size as f32 * font_scale / 2.0;
-        let text_pos = pos - vec2(w / 2.0, h / 2.0) + vec2(m, 2.0 * m) + vec2(font_len, font_len);
+        let text_pos =
+            pos - vec2(w / 2.0, h / 2.0) + vec2(0.5 * m, 2.0 * m) + vec2(0.66 * font_len, font_len);
 
-        let mut rank = Text::new(rank, text_pos, 0.0, font_size, font_scale, font_color);
-        let mut suit = Text::new(
-            suit,
-            text_pos + vec2(0.0, 0.92 * font_size as f32 * font_scale),
+        let mut rank = Text::new(
+            rank,
+            text_pos,
             0.0,
             font_size,
-            0.85 * font_scale,
+            0.75 * font_scale,
+            font_color,
+        );
+        let mut suit = Text::new(
+            suit,
+            text_pos + vec2(0.0, 0.7 * font_size as f32 * font_scale),
+            0.0,
+            font_size,
+            0.75 * 0.85 * font_scale,
             font_color,
         );
         res.push(rank.clone());
@@ -94,15 +175,35 @@ impl<'a, 'b> Redrawable<'a, 'b> for Card {
         res.push(rank);
         res.push(suit);
 
-        if *self == Card::ace_of_spades() {
+        let pip_width = w / 2.0 - 1.95 * font_len - 1.2 * m;
+        let pip_height = h / 2.0 - 1.95 * font_len - 1.2 * m;
+
+        // Now do the pips
+        let suit = suit_text(self.suit());
+        if matches!(
+            self.rank(),
+            Rank::Ace | Rank::King | Rank::Queen | Rank::Jack
+        ) {
             res.push(Text::new(
-                "♠".to_string(),
+                suit,
                 pos,
                 0.0,
                 font_size * 3,
-                font_scale * 0.9,
+                font_scale * 0.8,
                 font_color,
             ));
+        } else {
+            let layout = pip_layout(self.rank());
+            for pip in layout {
+                res.push(Text::new(
+                    suit.clone(),
+                    pos + vec2(pip.x * pip_width, pip.y * pip_height),
+                    if pip.inverted { f32::consts::PI } else { 0.0 },
+                    font_size,
+                    font_scale,
+                    font_color,
+                ))
+            }
         }
 
         res.rotate_about_center(rotation);
