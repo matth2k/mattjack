@@ -130,7 +130,7 @@ impl Player {
 
     const CONTROLS: &str = "Space: Start new hand    A: Hit    S: Stand    D: Double    F: Split";
 
-    const CARD_SCALE: f32 = 37.0;
+    const CARD_SCALE: f32 = 39.0;
     const FONT_SCALE: f32 = 0.9;
 
     fn outcome_color_txt(outcome: Outcome) -> (Color, String) {
@@ -373,7 +373,7 @@ impl<'a, 'b> Redrawable<'a, 'b> for Player {
 }
 
 impl Player {
-    const DEAL_DISTANCE: Vec2 = vec2(8.0, -20.0);
+    const DEAL_DISTANCE: Vec2 = vec2(10.0, -20.0);
 
     const RUMBLE_MAGNITUDE: f32 = 0.1;
     const RUMBLE_FREQ: f32 = 200.0;
